@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ajuda e suporte — Reparaê</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&display=block" rel="stylesheet">
+
+  <link rel="stylesheet" href="estilos/tokens.css">
+  <link rel="stylesheet" href="estilos/base.css">
+  <link rel="stylesheet" href="estilos/componentes.css">
+  <link rel="stylesheet" href="estilos/app.css">
+  <link rel="stylesheet" href="estilos/ui.css">
+  <link rel="stylesheet" href="estilos/paginas.css">
+</head>
+<body class="corpo-app" data-tipo-usuario="auto" data-pagina="suporte">
+
+  <header class="topo-app" id="navTopo"></header>
+
+  <main>
+    <section class="cabecalho-pagina">
+      <div class="container">
+        <h1>Ajuda e suporte</h1>
+        <p>Conte o que aconteceu e nossa equipe vai te ajudar.</p>
+      </div>
+    </section>
+
+    <section class="secao-app">
+      <div class="container suporte-grade">
+
+        <div class="cartao suporte-form-cartao">
+          <h2 class="titulo-bloco">Novo pedido de ajuda</h2>
+          <div id="avisoSuporte" class="aviso-info alerta" hidden><span class="icone">science</span><p><strong>Pré-visualização.</strong> O envio de pedidos ao suporte ainda não está conectado ao servidor: o formulário funciona, mas <strong>nada é enviado à equipe</strong>.</p></div>
+
+          <form id="formSuporte" novalidate>
+            <div class="grupo-campo">
+              <label for="suporteCategoria">Sobre o que é o seu pedido? *</label>
+              <div class="campo"><span class="icone">category</span>
+                <select id="suporteCategoria" required>
+                  <option value="">Escolha uma categoria...</option>
+                  <option value="conta">Minha conta e acesso</option>
+                  <option value="solicitacao">Problema com uma solicitação</option>
+                  <option value="profissional">Sobre um profissional ou cliente</option>
+                  <option value="pagamento">Pagamentos</option>
+                  <option value="bug">Erro ou problema no site</option>
+                  <option value="sugestao">Sugestão ou elogio</option>
+                  <option value="outro">Outro assunto</option>
+                </select></div>
+              <span class="erro-campo" id="erroSuporteCategoria"></span>
+            </div>
+
+            <div class="grupo-campo">
+              <label for="suporteAssunto">Assunto *</label>
+              <div class="campo"><span class="icone">subject</span><input type="text" id="suporteAssunto" maxlength="80" placeholder="Resuma em poucas palavras" autocomplete="off"></div>
+              <span class="erro-campo" id="erroSuporteAssunto"></span>
+            </div>
+
+            <div class="grupo-campo">
+              <label for="suporteDescricao">Descreva o problema *</label>
+              <textarea id="suporteDescricao" class="textarea-campo" maxlength="2000" rows="7" placeholder="O que você tentou fazer? O que aconteceu? Se possível, informe o número da solicitação envolvida."></textarea>
+              <div class="contador-linha"><span>Não informe senhas nem dados de cartão.</span><span class="contador" id="contadorSuporte">0/2000</span></div>
+              <span class="erro-campo" id="erroSuporteDescricao"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primario" id="botaoEnviarSuporte"><span class="icone">send</span>Enviar pedido</button>
+          </form>
+
+          <div id="resultadoSuporte" aria-live="polite"></div>
+        </div>
+
+        <aside class="suporte-lateral">
+          <div class="cartao">
+            <h2 class="titulo-bloco">Seus pedidos</h2>
+            <div id="historicoSuporte"></div>
+          </div>
+          <div class="cartao suporte-dicas">
+            <h2 class="titulo-bloco">Antes de enviar</h2>
+            <ul>
+              <li><span class="icone">lock_reset</span>Esqueceu a senha? Use <a href="esqueci-senha.html">recuperar senha</a>.</li>
+              <li><span class="icone">assignment</span>Sobre um pedido, abra-o em <a href="solicitacoes-cliente.html">Solicitações</a> e anote o número.</li>
+              <li><span class="icone">schedule</span>Respondemos pelo e-mail da sua conta.</li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <nav class="nav-inferior" id="navInferior"></nav>
+
+  <script src="scripts/config.js"></script>
+  <script src="scripts/utilitarios.js"></script>
+  <script src="scripts/dados.js"></script>
+  <script src="scripts/ui.js"></script>
+  <script src="scripts/navegacao.js"></script>
+  <script src="scripts/app.js"></script>
+  <script src="scripts/suporte.js"></script>
+</body>
+</html>

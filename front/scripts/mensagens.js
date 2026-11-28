@@ -31,6 +31,7 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 async function iniciarChat() {
+  document.getElementById("listaConversas").innerHTML = htmlSkeletonLinhas(4, 64);
   const resultado = await chamarApi("/conversas");
 
   if (resultado.ok && Array.isArray(resultado.dados)) {
@@ -74,10 +75,17 @@ function renderizarLista() {
 
   const visiveis = chat.conversas.filter(function (c) {
     return c.participante.nome.toLowerCase().includes(termo);
+  }).sort(function (a, b) {
+    const ta = a.ultima_mensagem ? new Date(a.ultima_mensagem.enviada_em).getTime() : 0;
+    const tb = b.ultima_mensagem ? new Date(b.ultima_mensagem.enviada_em).getTime() : 0;
+    return tb - ta;
   });
 
   if (visiveis.length === 0) {
-    lista.innerHTML = `<div class="estado-vazio"><span class="icone">forum</span><p>${termo ? "Nenhuma conversa encontrada." : "Você ainda não tem conversas."}</p></div>`;
+    const acao = termo ? "" : (chat.tipo === "cliente"
+      ? '<a class="btn btn-primario btn-pequeno" href="busca.html">Buscar profissionais</a>'
+      : '<a class="btn btn-secundario btn-pequeno" href="solicitacoes-profissional.html">Ver solicitações</a>');
+    lista.innerHTML = `<div class="estado-vazio estado-vazio-compacto"><span class="icone">forum</span><p>${termo ? "Nenhuma conversa encontrada." : "Você ainda não tem conversas."}</p>${acao}</div>`;
     return;
   }
 
@@ -92,8 +100,9 @@ function renderizarLista() {
         <span class="conversa-corpo">
           <span class="conversa-linha">
             <strong>${escaparHtml(c.participante.nome)}</strong>
-            <span class="conversa-hora">${escaparHtml(quando)}</span>
+            <span class="conversa-hora"${ultima ? ` title="${escaparHtml(new Date(ultima.enviada_em).toLocaleString("pt-BR"))}"` : ""}>${escaparHtml(quando)}</span>
           </span>
+          <span class="conversa-papel">${escaparHtml(c.participante.papel === "profissional" ? "Profissional" : "Cliente")}${c.participante.servico ? " · " + escaparHtml(c.participante.servico) : ""}</span>
           <span class="conversa-linha">
             <span class="conversa-previa">${escaparHtml(previa)}</span>
             ${c.nao_lidas > 0 ? `<span class="badge-nao-lida" aria-label="${c.nao_lidas} não lidas">${c.nao_lidas}</span>` : ""}
@@ -149,7 +158,7 @@ function fecharConversaNoMobile() {
 }
 
 function htmlConversaVazia() {
-  return '<div class="chat-vazio"><span class="icone">chat</span><p>Selecione uma conversa para começar.</p></div>';
+  return '<div class="chat-vazio"><span class="icone">forum</span><strong>Suas mensagens</strong><p>Selecione uma conversa na lista para ver o histórico e responder.</p></div>';
 }
 
 function renderizarConversa(conversa) {
@@ -163,8 +172,9 @@ function renderizarConversa(conversa) {
       ${htmlAvatarChat(p)}
       <div class="chat-cabecalho-texto">
         <strong>${escaparHtml(p.nome)}</strong>
-        <span>${escaparHtml(subtitulo)}</span>
+        <span><span class="papel-selo ${p.papel === "profissional" ? "prof" : "cli"}">${escaparHtml(papel)}</span>${p.servico ? " " + escaparHtml(p.servico) : ""}</span>
       </div>
+      ${p.papel === "profissional" ? `<a class="chat-perfil-link" href="perfil-profissional.html?id=${encodeURIComponent(p.id)}" aria-label="Ver perfil de ${escaparHtml(p.nome)}"><span class="icone">person</span><span>Ver perfil</span></a>` : ""}
     </header>
     <div class="chat-mensagens" id="chatMensagens" aria-live="polite"></div>
     <form class="chat-compositor" id="chatFormulario">
@@ -172,6 +182,7 @@ function renderizarConversa(conversa) {
       <textarea id="chatTexto" rows="1" maxlength="1000" placeholder="Digite uma mensagem"></textarea>
       <button type="submit" class="chat-enviar" id="chatEnviar" aria-label="Enviar mensagem" disabled><span class="icone">send</span></button>
     </form>
+    <p class="chat-dica"><span>Enter envia · Shift+Enter quebra linha</span><span id="chatContador" hidden></span></p>
     <p class="chat-erro" id="chatErro" role="alert"></p>
   `;
 
@@ -182,7 +193,11 @@ function renderizarConversa(conversa) {
 
   document.getElementById("chatVoltar").addEventListener("click", fecharConversaNoMobile);
 
+  const contador = document.getElementById("chatContador");
   texto.addEventListener("input", function () {
+    const restante = texto.maxLength - texto.value.length;
+    contador.hidden = restante > 150;
+    contador.textContent = `${restante} restantes`;
     botao.disabled = texto.value.trim() === "";
     texto.style.height = "auto";
     texto.style.height = Math.min(texto.scrollHeight, 120) + "px";
@@ -208,12 +223,12 @@ function renderizarMensagens(conversa) {
 
   const mensagens = conversa.mensagens || [];
   if (mensagens.length === 0) {
-    area.innerHTML = '<p class="chat-sem-mensagens">Nenhuma mensagem ainda. Diga olá!</p>';
+    area.innerHTML = '<div class="chat-sem-mensagens"><span class="icone">waving_hand</span><p>Nenhuma mensagem ainda.<br>Diga olá para começar a conversa!</p></div>';
     return;
   }
 
   let ultimaData = "";
-  area.innerHTML = mensagens.map(function (m) {
+  area.innerHTML = mensagens.map(function (m, indice) {
     const dia = new Date(m.enviada_em).toDateString();
     let separador = "";
     if (dia !== ultimaData) {
@@ -222,10 +237,16 @@ function renderizarMensagens(conversa) {
     }
     const classe = m.minha ? "enviada" : "recebida";
     const rotuloDemo = m.demo ? " · simulada" : "";
+    const anterior = mensagens[indice - 1];
+    const agrupada = separador === "" && anterior && anterior.minha === m.minha;
+    const avatar = !m.minha ? (agrupada ? '<span class="avatar-espaco"></span>' : htmlAvatarChat(conversa.participante, "avatar-mini")) : "";
     return `${separador}
-      <div class="balao ${classe}">
-        <p>${escaparHtml(m.texto)}</p>
-        <span class="balao-meta">${escaparHtml(formatarHora(m.enviada_em))}${rotuloDemo}</span>
+      <div class="linha-msg ${classe}${agrupada ? " agrupada" : ""}">
+        ${avatar}
+        <div class="balao ${classe}" title="${escaparHtml(new Date(m.enviada_em).toLocaleString("pt-BR"))}">
+          <p>${escaparHtml(m.texto)}</p>
+          <span class="balao-meta">${escaparHtml(formatarHora(m.enviada_em))}${rotuloDemo}</span>
+        </div>
       </div>`;
   }).join("");
 

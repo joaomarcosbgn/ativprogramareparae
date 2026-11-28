@@ -13,10 +13,8 @@
   <link rel="stylesheet" href="estilos/base.css">
   <link rel="stylesheet" href="estilos/componentes.css">
   <link rel="stylesheet" href="estilos/app.css">
-  <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#1976D2">
-  <link rel="apple-touch-icon" href="imagens/pwa-192.png">
-  <script src="scripts/pwa.js" defer></script>
+  <link rel="stylesheet" href="estilos/ui.css">
+  <link rel="stylesheet" href="estilos/paginas.css">
 </head>
 <body class="corpo-app" data-tipo-usuario="profissional" data-pagina="solicitacoes">
 
@@ -26,7 +24,7 @@
     <section class="cabecalho-pagina">
       <div class="container">
         <h1>Solicitações</h1>
-        <p>Gerencie os pedidos recebidos de clientes.</p>
+        <p><span class="selo-direcao"><span class="icone">south_west</span>Recebidas</span> Responda aos pedidos enviados por clientes.</p>
       </div>
     </section>
 
@@ -34,11 +32,16 @@
       <div class="container">
         
 
-        <div class="abas" id="abasSolicitacoesProfissional">
-          <button type="button" class="aba ativa" data-status="nova">Novas</button>
-          <button type="button" class="aba" data-status="aceita">Aceitas</button>
-          <button type="button" class="aba" data-status="andamento">Em andamento</button>
-          <button type="button" class="aba" data-status="historico">Histórico</button>
+        <div class="barra-lista">
+          <div class="abas" id="abasSolicitacoesProfissional" role="tablist">
+            <button type="button" class="aba ativa" role="tab" data-status="todas">Todas</button>
+            <button type="button" class="aba" role="tab" data-status="pendente">Pendentes</button>
+            <button type="button" class="aba" role="tab" data-status="aceita">Aceitas</button>
+            <button type="button" class="aba" role="tab" data-status="recusada">Recusadas</button>
+            <button type="button" class="aba" role="tab" data-status="concluida">Concluídas</button>
+            <button type="button" class="aba" role="tab" data-status="cancelada">Canceladas</button>
+          </div>
+          <button type="button" class="btn btn-secundario btn-pequeno" id="botaoAtualizarSolicitacoes"><span class="icone">refresh</span>Atualizar</button>
         </div>
 
         <div id="listaSolicitacoesProfissional"></div>
@@ -51,8 +54,10 @@
   <script src="scripts/config.js"></script>
   <script src="scripts/utilitarios.js"></script>
   <script src="scripts/dados.js"></script>
+  <script src="scripts/ui.js"></script>
   <script src="scripts/navegacao.js"></script>
   <script src="scripts/app.js"></script>
+  <script src="scripts/solicitacoes.js"></script>
 
   <script>
 (function(){if(!window.chatbase||window.chatbase("getState")!=="initialized"){window.chatbase=(...arguments)=>{if(!window.chatbase.q){window.chatbase.q=[]}window.chatbase.q.push(arguments)};window.chatbase=new Proxy(window.chatbase,{get(target,prop){if(prop==="q"){return target.q}return(...args)=>target(prop,...args)}})}const onLoad=function(){const script=document.createElement("script");script.src="https://www.chatbase.co/embed.min.js";script.id="vCGN4vdP-B0rCK6KuCEmW";script.domain="www.chatbase.co";document.body.appendChild(script)};if(document.readyState==="complete"){onLoad()}else{window.addEventListener("load",onLoad)}})();

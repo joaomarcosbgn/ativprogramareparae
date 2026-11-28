@@ -233,3 +233,44 @@
 }
 
 .aviso-curto { display: none; }
+
+/* ---------------------------------------------------------------------- */
+/* Melhorias: identificação, agrupamento, dica e estados vazios           */
+/* ---------------------------------------------------------------------- */
+
+.conversa-papel { font-size: 11px; color: var(--azul-principal); font-weight: var(--peso-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conversa-item:focus-visible { outline: 3px solid var(--azul-principal); outline-offset: -3px; }
+.chat-vazio strong { color: var(--texto-principal); font-size: var(--texto-lg); }
+.chat-vazio .icone { width: 1em; height: 1em; }
+
+.papel-selo { display: inline-block; padding: 1px var(--espaco-2); border-radius: var(--raio-pill); font-size: 11px; font-weight: var(--peso-bold); }
+.papel-selo.prof { background: var(--azul-suave); color: var(--azul-escuro); }
+.papel-selo.cli { background: var(--laranja-suave); color: var(--laranja-hover); }
+.chat-cabecalho-texto { flex: 1; }
+.chat-cabecalho-texto strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-perfil-link { display: inline-flex; align-items: center; gap: 4px; padding: 6px var(--espaco-3); border-radius: var(--raio-pill); border: 1px solid var(--borda-clara); font-size: var(--texto-xs); font-weight: var(--peso-semibold); color: var(--azul-escuro); flex-shrink: 0; }
+.chat-perfil-link:hover { background: var(--azul-suave); }
+.chat-perfil-link .icone { font-size: 18px; width: 1.1em; }
+
+.linha-msg { display: flex; align-items: flex-end; gap: var(--espaco-2); max-width: 100%; }
+.linha-msg.enviada { justify-content: flex-end; }
+.linha-msg.agrupada { margin-top: -4px; }
+.linha-msg .balao { max-width: 75%; }
+.avatar-mini { width: 28px; height: 28px; font-size: 11px; flex-shrink: 0; }
+.avatar-espaco { width: 28px; flex-shrink: 0; }
+.linha-msg.recebida .balao { align-self: auto; }
+.linha-msg.enviada .balao { align-self: auto; }
+
+.chat-sem-mensagens { display: flex; flex-direction: column; align-items: center; gap: var(--espaco-2); text-align: center; }
+.chat-sem-mensagens .icone { font-size: 40px; color: var(--laranja-cta); width: 1em; height: 1em; }
+
+.chat-dica { display: flex; justify-content: space-between; gap: var(--espaco-3); padding: 0 var(--espaco-4) var(--espaco-2); font-size: 11px; color: var(--texto-secundario); background: var(--branco); }
+.chat-dica [hidden] { display: none; }
+.chat-lista-itens .skeleton-linha { margin: var(--espaco-2) var(--espaco-3); min-height: 60px; }
+
+@media screen and (max-width: 767px) {
+  .linha-msg .balao { max-width: 85%; }
+  .chat-dica span:first-child { display: none; }
+  .chat-perfil-link span:last-child { display: none; }
+  .chat-compositor textarea { font-size: 16px; } /* evita zoom automático no iOS */
+}

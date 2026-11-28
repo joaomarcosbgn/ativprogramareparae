@@ -22,6 +22,22 @@ function configurarVisibilidadeSenha() {
   });
 }
 
+/**
+ * Destino do profissional após o login. Aceita ?proximo=<página> (usado pela tela
+ * de sucesso do cadastro), mas SOMENTE para páginas internas conhecidas — nunca
+ * redireciona para endereços arbitrários.
+ */
+const PAGINAS_PERMITIDAS_PROXIMO = [
+  "dashboard-profissional.html",
+  "perfil-profissional-editar.html",
+  "servicos-profissional.html",
+];
+
+function destinoProfissionalAposLogin() {
+  const proximo = new URLSearchParams(window.location.search).get("proximo");
+  return PAGINAS_PERMITIDAS_PROXIMO.includes(proximo) ? proximo : "dashboard-profissional.html";
+}
+
 function configurarFormularioLogin() {
   const formulario = document.getElementById("formLogin");
   const mensagem = document.getElementById("mensagemLogin");
@@ -86,7 +102,7 @@ function configurarFormularioLogin() {
       if (usuario.tipo === "admin") {
       window.location.href = "admin.html";
       } else if (usuario.tipo === "profissional") {
-      window.location.href = "dashboard-profissional.html";
+      window.location.href = destinoProfissionalAposLogin();
       } else {
       window.location.href = "home-cliente.html";
       }

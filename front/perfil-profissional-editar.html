@@ -13,10 +13,8 @@
   <link rel="stylesheet" href="estilos/base.css">
   <link rel="stylesheet" href="estilos/componentes.css">
   <link rel="stylesheet" href="estilos/app.css">
-  <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#1976D2">
-  <link rel="apple-touch-icon" href="imagens/pwa-192.png">
-  <script src="scripts/pwa.js" defer></script>
+  <link rel="stylesheet" href="estilos/ui.css">
+  <link rel="stylesheet" href="estilos/paginas.css">
 </head>
 <body class="corpo-app" data-tipo-usuario="profissional" data-pagina="perfil">
 
@@ -25,33 +23,49 @@
   <main>
     <section class="cabecalho-pagina">
       <div class="container">
-        <h1>Editar perfil profissional</h1>
-        <p>Como os clientes veem você.</p>
+        <h1>Meu perfil profissional</h1>
+        <p>É assim que os clientes conhecem você. Quanto mais completo, mais pedidos.</p>
       </div>
     </section>
 
     <section class="secao-app">
-      <div class="container formulario-largura">
-        <div class="cartao">
-          <form id="formPerfilProfissionalEditar">
+      <div class="container editar-grade">
+
+        <aside class="editar-lateral">
+          <div class="cartao">
+            <h2 class="titulo-bloco">Foto de perfil</h2>
+            <div class="editar-foto">
+              <span class="avatar avatar-perfil" id="editarAvatarPreview" aria-hidden="true"></span>
+              <div id="gerenciadorFotoPerfil"></div>
+            </div>
+          </div>
+
+          <div class="cartao">
+            <div class="completude-topo"><h2 class="titulo-bloco">Perfil completo</h2><strong id="completudePct">0%</strong></div>
+            <div class="barra-progresso"><span id="completudeBarra"></span></div>
+            <ul class="completude-lista" id="completudeLista"></ul>
+            <a class="btn btn-secundario btn-bloco btn-pequeno" id="linkPerfilPublico" href="perfil-profissional.html"><span class="icone">visibility</span>Ver perfil público</a>
+          </div>
+        </aside>
+
+        <div class="editar-principal">
+          <form id="formPerfilProfissionalEditar" class="cartao">
+            <h2 class="titulo-bloco">Informações</h2>
             <div class="grupo-campo">
               <label for="editarNome">Nome</label>
-              <div class="campo">
-                <span class="icone">person</span>
-                <input type="text" id="editarNome" required>
-              </div>
+              <div class="campo"><span class="icone">person</span><input type="text" id="editarNome" required></div>
             </div>
 
             <div class="grupo-campo">
-              <label for="editarDescricao">Descrição</label>
-              <textarea id="editarDescricao" rows="4" style="width:100%; border:2px solid var(--borda-clara); border-radius: var(--raio-sm); padding: var(--espaco-3); background-color: var(--cinza-claro); font-family: inherit;"></textarea>
+              <label for="editarDescricao">Descrição curta</label>
+              <textarea id="editarDescricao" class="textarea-campo" rows="3" style="min-height:90px" placeholder="Uma frase que resume o que você faz"></textarea>
             </div>
 
             <div class="grupo-campo">
               <label for="editarBiografia">Sobre mim</label>
               <textarea id="editarBiografia" class="textarea-campo" maxlength="500" rows="6" placeholder="Conte um pouco sobre você, sua experiência e os serviços que oferece"></textarea>
               <div class="contador-linha">
-                <span>Aparece no seu perfil público.</span>
+                <span>Aparece no seu perfil público. Dica: fale de experiência, diferenciais e como você trabalha.</span>
                 <span class="contador" id="contadorEditarBiografia">0/500</span>
               </div>
             </div>
@@ -59,33 +73,30 @@
             <div class="linha-2-colunas">
               <div class="grupo-campo">
                 <label for="editarExperiencia">Experiência</label>
-                <div class="campo">
-                  <span class="icone">work</span>
-                  <input type="text" id="editarExperiencia" placeholder="Ex: 5 anos de experiência">
-                </div>
+                <div class="campo"><span class="icone">work</span><input type="text" id="editarExperiencia" placeholder="Ex: 5 anos de experiência"></div>
               </div>
               <div class="grupo-campo">
                 <label for="editarRegiao">Área de atendimento</label>
-                <div class="campo">
-                  <span class="icone">location_on</span>
-                  <input type="text" id="editarRegiao" placeholder="Bairros ou região">
-                </div>
+                <div class="campo"><span class="icone">location_on</span><input type="text" id="editarRegiao" placeholder="Bairros ou região"></div>
               </div>
             </div>
 
-            <div class="grupo-campo">
-              <label>Portfólio</label>
-              <div class="portfolio-grade">
-                <div class="portfolio-item"><span class="icone">add_a_photo</span></div>
-                <div class="portfolio-item"><span class="icone">add_a_photo</span></div>
-                <div class="portfolio-item"><span class="icone">add_a_photo</span></div>
-              </div>
-              <p style="font-size: var(--texto-xs); color: var(--texto-secundario);">Envio de fotos em breve.</p>
+            <div class="barra-salvar">
+              <button type="submit" class="btn btn-primario" id="botaoSalvarPerfil">Salvar alterações</button>
+              <p id="mensagemPerfilProfissionalEditar" class="mensagem-formulario" role="status"></p>
             </div>
-
-            <button type="submit" class="btn btn-primario" style="align-self: flex-start;">Salvar alterações</button>
-            <p id="mensagemPerfilProfissionalEditar" class="mensagem-formulario" role="status"></p>
           </form>
+
+          <div class="cartao">
+            <h2 class="titulo-bloco">Portfólio</h2>
+            <p class="texto-ajuda" style="margin-bottom:var(--espaco-3)">Fotos dos seus melhores trabalhos. Passe o mouse (ou toque) na foto para removê-la.</p>
+            <div id="gerenciadorPortfolio"></div>
+          </div>
+
+          <div class="aviso-info alerta" id="avisoFotosLocais" hidden>
+            <span class="icone">science</span>
+            <p><strong>Fotos só neste navegador.</strong> A foto de perfil e o portfólio aparecem em pré-visualização, mas <strong>ainda não são enviados nem salvos</strong> — o servidor não tem upload de arquivos. Ao recarregar a página elas somem.</p>
+          </div>
         </div>
       </div>
     </section>
@@ -96,8 +107,10 @@
   <script src="scripts/config.js"></script>
   <script src="scripts/utilitarios.js"></script>
   <script src="scripts/dados.js"></script>
+  <script src="scripts/ui.js"></script>
   <script src="scripts/navegacao.js"></script>
   <script src="scripts/app.js"></script>
+  <script src="scripts/perfil.js"></script>
 
   <script>
 (function(){if(!window.chatbase||window.chatbase("getState")!=="initialized"){window.chatbase=(...arguments)=>{if(!window.chatbase.q){window.chatbase.q=[]}window.chatbase.q.push(arguments)};window.chatbase=new Proxy(window.chatbase,{get(target,prop){if(prop==="q"){return target.q}return(...args)=>target(prop,...args)}})}const onLoad=function(){const script=document.createElement("script");script.src="https://www.chatbase.co/embed.min.js";script.id="vCGN4vdP-B0rCK6KuCEmW";script.domain="www.chatbase.co";document.body.appendChild(script)};if(document.readyState==="complete"){onLoad()}else{window.addEventListener("load",onLoad)}})();

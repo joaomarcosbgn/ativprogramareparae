@@ -13,10 +13,7 @@
   <link rel="stylesheet" href="estilos/base.css">
   <link rel="stylesheet" href="estilos/componentes.css">
   <link rel="stylesheet" href="estilos/auth.css">
-  <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#1976D2">
-  <link rel="apple-touch-icon" href="imagens/pwa-192.png">
-  <script src="scripts/pwa.js" defer></script>
+  <link rel="stylesheet" href="estilos/ui.css">
 </head>
 <body class="pagina-auth">
 
@@ -172,9 +169,11 @@
         <span class="stepper-item" data-etapa="5">Fotos</span>
         <span class="stepper-item" data-etapa="6">Revisão</span>
       </div>
+      <div class="barra-progresso" id="barraProgresso" aria-hidden="true"><span id="barraProgressoPreenchida"></span></div>
 
       <!-- Etapa 1 — Dados pessoais -->
       <section class="etapa-profissional" data-etapa-conteudo="1">
+        <p class="etapa-contagem">Etapa 1 de 6</p>
         <h1>Dados pessoais</h1>
         <p class="subtitulo">Vamos começar com suas informações básicas.</p>
 
@@ -215,12 +214,28 @@
         </form>
       </section>
 
-      <!-- Etapa 2 — Categoria -->
+      <!-- Etapa 2 — Categorias (seleção múltipla + "Outra área") -->
       <section class="etapa-profissional" data-etapa-conteudo="2" hidden>
-        <h1>Categoria profissional</h1>
-        <p class="subtitulo">Escolha a categoria principal do seu trabalho.</p>
+        <p class="etapa-contagem">Etapa 2 de 6</p>
+        <h1>Em quais áreas você atua?</h1>
+        <p class="subtitulo">Escolha uma ou mais categorias. Na próxima etapa você detalha os serviços de cada uma.</p>
 
-        <div class="grade-selecao-categoria" id="gradeCategorias"></div>
+        <div class="grade-selecao-categoria" id="gradeCategorias" role="group" aria-label="Categorias profissionais"></div>
+
+        <div class="bloco-outro" id="blocoCategoriaOutra" hidden>
+          <label for="inputCategoriaOutra" class="rotulo-campo">Qual é a sua área?</label>
+          <div class="linha-adicionar">
+            <div class="campo">
+              <span class="icone">edit</span>
+              <input type="text" id="inputCategoriaOutra" maxlength="40" placeholder="Ex: Serralheria, Costura, Climatização..." autocomplete="off">
+            </div>
+            <button type="button" class="btn btn-secundario" id="btnAdicionarCategoriaOutra"><span class="icone">add</span>Adicionar</button>
+          </div>
+          <div class="servicos-selecionados-resumo" id="listaCategoriasOutras"></div>
+        </div>
+
+        <p class="contador-selecao" id="contadorCategorias" role="status" aria-live="polite">Nenhuma categoria selecionada.</p>
+        <span class="erro-campo" id="erroCategorias"></span>
 
         <div class="acoes-etapa">
           <button type="button" class="btn btn-secundario" data-voltar-etapa="1">Voltar</button>
@@ -228,15 +243,21 @@
         </div>
       </section>
 
-      <!-- Etapa 3 — Serviços específicos -->
+      <!-- Etapa 3 — Serviços por categoria (+ "Outro serviço") -->
       <section class="etapa-profissional" data-etapa-conteudo="3" hidden>
-        <h1>Serviços que você oferece</h1>
-        <p class="subtitulo">Selecione um ou mais serviços. Você pode ajustar isso depois.</p>
+        <p class="etapa-contagem">Etapa 3 de 6</p>
+        <h1>Quais serviços você oferece?</h1>
+        <p class="subtitulo">Marque os serviços de cada categoria. Não encontrou o seu? Use <strong>Outro serviço</strong> para escrever o nome e adicione quantos quiser.</p>
 
-        <div class="lista-servicos-selecao" id="listaServicos"></div>
+        <div class="grupos-servicos" id="listaServicos"></div>
 
-        <p class="subtitulo" style="margin-bottom: var(--espaco-2);">Selecionados:</p>
-        <div class="servicos-selecionados-resumo" id="resumoServicos"></div>
+        <div class="painel-selecionados" aria-live="polite">
+          <div class="painel-selecionados-topo">
+            <h2>Serviços selecionados</h2>
+            <span class="contador-pill" id="contadorServicos">0</span>
+          </div>
+          <div id="resumoServicos"></div>
+        </div>
         <span class="erro-campo" id="erroServicos"></span>
 
         <div class="acoes-etapa">
@@ -247,6 +268,7 @@
 
       <!-- Etapa 4 — Área de atendimento -->
       <section class="etapa-profissional" data-etapa-conteudo="4" hidden>
+        <p class="etapa-contagem">Etapa 4 de 6</p>
         <h1>Área e apresentação</h1>
         <p class="subtitulo">Onde você atende e como se apresenta aos clientes.</p>
 
@@ -276,6 +298,7 @@
 
       <!-- Etapa 5 — Fotos e vídeos do trabalho -->
       <section class="etapa-profissional" data-etapa-conteudo="5" hidden>
+        <p class="etapa-contagem">Etapa 5 de 6</p>
         <h1>Mostre seu trabalho</h1>
         <p class="subtitulo">Adicione fotos e vídeos. Perfis com fotos recebem mais pedidos.</p>
 
@@ -300,11 +323,12 @@
 
       <!-- Etapa 6 — Revisão -->
       <section class="etapa-profissional" data-etapa-conteudo="6" hidden>
+        <p class="etapa-contagem">Etapa 6 de 6</p>
         <h1>Revise suas informações</h1>
         <p class="subtitulo">Confira antes de concluir o cadastro.</p>
 
         <div id="listaRevisao"></div>
-        <p class="aviso-mock" style="margin-top: var(--espaco-3);"><span class="icone">info</span> Demonstração: por enquanto o servidor só cria a conta básica. Biografia, serviços, área e fotos ficam prontos para envio, mas ainda não são gravados.</p>
+        <div class="aviso-info alerta" style="margin-top: var(--espaco-3);"><span class="icone">info</span><p><strong>O que é enviado agora:</strong> nome, e-mail, telefone, senha e a <strong>categoria principal</strong>. Serviços, área de atendimento, biografia e fotos ficam prontos no navegador, mas o servidor ainda não os grava — você poderá completá-los no seu perfil depois do primeiro acesso.</p></div>
 
         <div class="acoes-etapa" style="margin-top: var(--espaco-4);">
           <button type="button" class="btn btn-secundario" data-voltar-etapa="5">Voltar</button>
@@ -314,11 +338,40 @@
       </section>
 
       <!-- Etapa 7 — Conclusão -->
-      <section class="etapa-profissional tela-conclusao" data-etapa-conteudo="7" hidden>
-        <span class="icone">check_circle</span>
-        <h1>Cadastro enviado!</h1>
-        <p class="subtitulo">Sua conta profissional foi criada. Você já pode acessar seu painel.</p>
-        <a href="dashboard-profissional.html" class="btn btn-primario">Ir para o painel</a>
+      <section class="etapa-profissional tela-sucesso" data-etapa-conteudo="7" hidden>
+        <div class="sucesso-selo" aria-hidden="true"><span class="icone">check</span></div>
+        <h1 id="tituloSucesso" tabindex="-1">Conta criada com sucesso!</h1>
+        <p class="subtitulo" id="subtituloSucesso">Bem-vindo(a) ao Reparaê.</p>
+
+        <div class="sucesso-resumo" id="resumoSucesso"></div>
+
+        <div class="guia-perfil">
+          <h2>Próximos passos para atrair clientes</h2>
+          <ol class="guia-perfil-lista">
+            <li class="guia-passo guia-passo-destaque">
+              <span class="guia-numero">1</span>
+              <div><strong>Entre na sua conta</strong><span>Use o e-mail e a senha que acabou de cadastrar.</span></div>
+            </li>
+            <li class="guia-passo">
+              <span class="guia-numero">2</span>
+              <div><strong>Escreva sua biografia</strong><span>Conte sua experiência em poucas linhas — é a primeira coisa que o cliente lê.</span></div>
+            </li>
+            <li class="guia-passo">
+              <span class="guia-numero">3</span>
+              <div><strong>Adicione uma foto de perfil</strong><span>Perfis com rosto transmitem mais confiança.</span></div>
+            </li>
+            <li class="guia-passo">
+              <span class="guia-numero">4</span>
+              <div><strong>Mostre trabalhos já feitos</strong><span>Fotos do portfólio ajudam o cliente a decidir.</span></div>
+            </li>
+          </ol>
+        </div>
+
+        <div class="sucesso-acoes">
+          <a href="login.html?proximo=perfil-profissional-editar.html" class="btn btn-primario" id="btnSucessoPerfil"><span class="icone">badge</span>Entrar e completar meu perfil</a>
+          <a href="login.html?proximo=dashboard-profissional.html" class="btn btn-secundario"><span class="icone">dashboard</span>Ir para o painel</a>
+        </div>
+        <p class="sucesso-nota">Por segurança, você precisa entrar uma vez para acessar sua área.</p>
       </section>
     </div>
 
@@ -327,6 +380,7 @@
   <script src="scripts/config.js"></script>
   <script src="scripts/utilitarios.js"></script>
   <script src="scripts/dados.js"></script>
+  <script src="scripts/ui.js"></script>
   <script src="scripts/cadastro.js"></script>
 
   <script>

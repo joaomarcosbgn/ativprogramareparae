@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Acesso administrativo — Reparaê</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="estilos/tokens.css">
+  <link rel="stylesheet" href="estilos/base.css">
+  <link rel="stylesheet" href="estilos/componentes.css">
+  <link rel="stylesheet" href="estilos/admin.css">
+</head>
+<body class="adm adm-login">
+  <main class="adm-login-cartao">
+    <a class="adm-marca" href="index.html"><span class="icone">admin_panel_settings</span>Repara<span>ê</span><em>Administração</em></a>
+    <h1>Acesso administrativo</h1>
+    <p>Área restrita à equipe do Reparaê.</p>
+
+    <form id="formAdminLogin" novalidate>
+      <div><label for="adminEmail">E-mail</label><input type="email" id="adminEmail" autocomplete="username" required></div>
+      <div><label for="adminSenha">Senha</label><input type="password" id="adminSenha" autocomplete="current-password" required></div>
+      <p id="mensagemAdminLogin" class="adm-msg" role="status"></p>
+      <button type="submit" class="adm-btn adm-btn-primario" id="botaoAdminEntrar"><span class="icone">lock_open</span>Entrar na administração</button>
+    </form>
+
+    <div class="adm-aviso" style="margin-top:var(--espaco-5)"><span class="icone">info</span><span>Esta tela usa o mesmo login do site. Quem decide se a conta é administradora é o servidor.</span></div>
+    <p class="adm-login-links"><a href="login.html">Sou cliente ou profissional</a></p>
+  </main>
+  <script src="scripts/config.js"></script>
+  <script src="scripts/utilitarios.js"></script>
+  <script src="scripts/admin-login.js"></script>
+</body>
+</html>

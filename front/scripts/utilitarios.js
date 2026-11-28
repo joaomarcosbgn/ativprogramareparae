@@ -12,9 +12,7 @@
  */
 function mostrarMensagem(elemento, texto, tipo) {
   if (!elemento) return;
-  elemento.textContent = Array.isArray(texto)
-    ? texto.map(item => typeof item?.msg === 'string' ? `${(item.loc || []).filter(x => x !== 'body').join('.')}: ${item.msg}` : 'Dados inválidos.').join(' | ')
-    : typeof texto === 'string' ? texto : 'Não foi possível concluir a operação. Verifique os dados.';
+  elemento.textContent = texto;
   elemento.classList.remove("sucesso", "erro");
   elemento.classList.add(tipo);
 }

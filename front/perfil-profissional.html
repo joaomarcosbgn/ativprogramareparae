@@ -13,65 +13,79 @@
   <link rel="stylesheet" href="estilos/base.css">
   <link rel="stylesheet" href="estilos/componentes.css">
   <link rel="stylesheet" href="estilos/app.css">
-  <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#1976D2">
-  <link rel="apple-touch-icon" href="imagens/pwa-192.png">
-  <script src="scripts/pwa.js" defer></script>
+  <link rel="stylesheet" href="estilos/ui.css">
+  <link rel="stylesheet" href="estilos/paginas.css">
 </head>
-<body class="corpo-app" data-tipo-usuario="cliente" data-pagina="buscar">
+<body class="corpo-app" data-tipo-usuario="auto" data-pagina="buscar">
 
   <header class="topo-app" id="navTopo"></header>
 
   <main>
-    <section class="cabecalho-pagina">
+    <section class="perfil-capa" id="perfilCapa">
       <div class="container">
         <a href="busca.html" class="btn-texto"><span class="icone">arrow_back</span> Voltar para a busca</a>
+        <span class="icone perfil-capa-icone" id="perfilIconeCapa" aria-hidden="true"></span>
       </div>
     </section>
 
-    <section class="secao-app" id="perfilProfissionalConteudo">
-      <div class="container">
-        <div class="cartao-midia" style="max-width: 760px;">
-          <div class="midia-banner" id="perfilCapa" style="height:120px;">
-            <span class="icone" id="perfilIconeCapa"></span>
-          </div>
-          <div class="midia-corpo">
-            <div class="card-profissional-topo" style="margin-top:-56px; margin-bottom: var(--espaco-4);">
-              <span class="avatar" id="perfilAvatar" style="width:72px;height:72px;font-size:var(--texto-xl); border:4px solid var(--branco);"></span>
-              <div class="card-profissional-nome">
-                <strong id="perfilNome" style="font-size: var(--texto-xl);"></strong>
-                <span id="perfilServico"></span>
-              </div>
+    <div class="container perfil-conteudo" id="perfilProfissionalConteudo">
+      <div id="perfilEstado"></div>
+
+      <div id="perfilLayout" hidden>
+        <article class="cartao perfil-cabecalho">
+          <span class="avatar avatar-perfil" id="perfilAvatar"></span>
+          <div class="perfil-cabecalho-info">
+            <div class="perfil-nome-linha">
+              <h1 id="perfilNome"></h1>
+              <span class="selo-disp" id="perfilDisponibilidade"></span>
             </div>
-
-            <div class="perfil-stats" id="perfilStats"></div>
-            <div class="badge-avaliacao" id="perfilAvaliacao" style="margin-bottom: var(--espaco-3);"></div>
-            <p class="descricao" id="perfilExperiencia" hidden></p>
-            <p id="perfilDescricao"></p>
-
-            <button type="button" class="btn btn-primario btn-bloco" id="botaoSolicitarPerfil" style="margin-top: var(--espaco-5);">Solicitar serviço</button>
+            <span class="tag-categoria" id="perfilServico"></span>
+            <p class="perfil-local"><span class="icone">location_on</span><span id="perfilRegiaoTopo"></span></p>
+            <div class="perfil-nota" id="perfilAvaliacao"></div>
           </div>
-        </div>
+        </article>
 
-        <div class="cartao" id="secaoSobreMim" hidden style="max-width: 760px; margin-top: var(--espaco-5);">
-          <h2 style="font-size: var(--texto-lg); margin-bottom: var(--espaco-3);">Sobre mim</h2>
-          <p class="texto-biografia" id="perfilBiografia"></p>
-        </div>
+        <div class="perfil-grade">
+          <div class="perfil-principal">
+            <section class="cartao" id="secaoSobreMim">
+              <h2>Sobre</h2>
+              <p id="perfilDescricao" class="perfil-descricao"></p>
+              <p class="texto-biografia" id="perfilBiografia"></p>
+              <p class="texto-ajuda" id="perfilSobreVazio" hidden>Este profissional ainda não escreveu uma apresentação.</p>
+            </section>
 
-        <div class="cartao" id="secaoPortfolio" hidden style="max-width: 760px; margin-top: var(--espaco-5);">
-          <h2 style="font-size: var(--texto-lg); margin-bottom: var(--espaco-3);">Trabalhos realizados</h2>
-          <div class="portfolio-grade" id="portfolioGrade"></div>
+            <section class="cartao" id="secaoServicos">
+              <h2>Serviços oferecidos</h2>
+              <ul class="lista-servicos-perfil" id="listaServicosPerfil"></ul>
+            </section>
+
+            <section class="cartao" id="secaoPortfolio">
+              <h2>Trabalhos realizados</h2>
+              <div class="portfolio-fotos" id="portfolioGrade"></div>
+            </section>
+
+            <section class="cartao" id="secaoAvaliacoes">
+              <h2>Avaliações de clientes</h2>
+              <p class="selo-contrato"><span class="icone">verified</span> Somente quem contratou e concluiu um serviço pode avaliar</p>
+              <div class="aviso-info alerta" id="faixaPrevia" hidden></div>
+              <div id="gradeAvaliacoesPerfil"></div>
+            </section>
+          </div>
+
+          <aside class="perfil-lateral">
+            <div class="cartao perfil-cta">
+              <h2>Precisa de um serviço?</h2>
+              <p class="texto-ajuda" id="perfilDicaSolicitar"></p>
+              <button type="button" class="btn btn-primario btn-bloco" id="botaoSolicitarPerfil">Solicitar serviço</button>
+              <dl class="perfil-fatos">
+                <div><dt><span class="icone">location_on</span>Atendimento</dt><dd id="perfilStats"></dd></div>
+                <div><dt><span class="icone">work</span>Experiência</dt><dd id="perfilExperiencia"></dd></div>
+              </dl>
+            </div>
+          </aside>
         </div>
       </div>
-    </section>
-
-    <section class="secao-app">
-      <div class="container">
-        <div class="secao-app-titulo"><h2>Avaliações de clientes</h2></div>
-        <p class="aviso-mock"><span class="icone">info</span> Dados de demonstração.</p>
-        <div class="grade-cards" id="gradeAvaliacoesPerfil"></div>
-      </div>
-    </section>
+    </div>
   </main>
 
   <nav class="nav-inferior" id="navInferior"></nav>
@@ -79,8 +93,10 @@
   <script src="scripts/config.js"></script>
   <script src="scripts/utilitarios.js"></script>
   <script src="scripts/dados.js"></script>
+  <script src="scripts/ui.js"></script>
   <script src="scripts/navegacao.js"></script>
   <script src="scripts/app.js"></script>
+  <script src="scripts/perfil.js"></script>
 
   <script>
 (function(){if(!window.chatbase||window.chatbase("getState")!=="initialized"){window.chatbase=(...arguments)=>{if(!window.chatbase.q){window.chatbase.q=[]}window.chatbase.q.push(arguments)};window.chatbase=new Proxy(window.chatbase,{get(target,prop){if(prop==="q"){return target.q}return(...args)=>target(prop,...args)}})}const onLoad=function(){const script=document.createElement("script");script.src="https://www.chatbase.co/embed.min.js";script.id="vCGN4vdP-B0rCK6KuCEmW";script.domain="www.chatbase.co";document.body.appendChild(script)};if(document.readyState==="complete"){onLoad()}else{window.addEventListener("load",onLoad)}})();

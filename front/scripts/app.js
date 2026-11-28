@@ -15,8 +15,13 @@ document.addEventListener("DOMContentLoaded", function () {
   }
   let usuarioSessao = null;
   try { usuarioSessao = JSON.parse(sessionStorage.getItem("usuario") || "null"); } catch (_) {}
-  const tipoUsuario = document.body.dataset.tipoUsuario;
-  if (!usuarioSessao || (tipoUsuario && usuarioSessao.tipo !== tipoUsuario)) {
+  const tipoDeclarado = document.body.dataset.tipoUsuario;
+  // "auto" = página compartilhada por cliente e profissional (detalhe da solicitação,
+  // perfil público, suporte): vale o tipo da sessão. Administradores seguem em admin.html.
+  const tipoUsuario = tipoDeclarado === "auto"
+    ? (usuarioSessao && ["cliente", "profissional"].includes(usuarioSessao.tipo) ? usuarioSessao.tipo : null)
+    : tipoDeclarado;
+  if (!usuarioSessao || (tipoDeclarado === "auto" && !tipoUsuario) || (tipoUsuario && usuarioSessao.tipo !== tipoUsuario)) {
     window.location.replace("login.html");
     return;
   }
@@ -27,14 +32,13 @@ document.addEventListener("DOMContentLoaded", function () {
 
   configurarHomeCliente();
   configurarBusca();
-  configurarPerfilProfissionalPublico();
-  configurarSolicitacoesCliente();
-  configurarSolicitacoesProfissional();
-  configurarSolicitacaoDetalhe();
   configurarContaCliente();
   configurarDashboardProfissional();
   configurarServicosProfissional();
-  configurarPerfilProfissionalEditar();
+  // Módulos por página (carregados só onde existem): perfil.js e solicitacoes.js
+  ["configurarPerfilProfissionalPublico", "configurarPerfilProfissionalEditar",
+   "configurarSolicitacoesCliente", "configurarSolicitacoesProfissional", "configurarSolicitacaoDetalhe"
+  ].forEach(function (nome) { if (typeof window[nome] === "function") window[nome](); });
 
   // Identifica o usuário logado no widget do Chatbase (ver utilitarios.js
   // para a explicação completa e o que falta no backend).
@@ -46,17 +50,60 @@ document.addEventListener("DOMContentLoaded", function () {
 /* ---------------------------------------------------------------------- */
 
 function iniciaisDoNome(nome) {
-  return nome.split(" ").map(function (p) { return p[0]; }).join("").slice(0, 2).toUpperCase();
+  return String(nome || "").trim().split(/\s+/).map(function (p) { return p[0]; }).join("").slice(0, 2).toUpperCase() || "?";
 }
 
 function renderizarEstrelas(nota) {
-  const cheias = Math.round(nota);
-  return '<span class="icone">star</span>'.repeat(cheias);
+  return htmlEstrelas(nota); // ui.js — estrelas cheias, meia estrela e vazias
 }
 
-function iconeDaCategoria(categoriaId) {
-  const categoria = CATEGORIAS.find(function (c) { return c.id === categoriaId; });
-  return categoria ? categoria.icone : "handyman";
+/** Aceita o id do catálogo ("casa") OU o nome/especialidade vindo da API ("Casa e manutenção"). */
+function iconeDaCategoria(categoriaOuNome) {
+  return visualCategoria(categoriaOuNome).icone;
+}
+
+/**
+ * Card de profissional no formato REAL da API (id, nome, especialidade, regiao, ...).
+ * Campos opcionais (foto, descricao, nota_media, total_avaliacoes, disponivel) são
+ * exibidos quando o backend passar a enviá-los; sem eles, o card mostra estados honestos.
+ */
+function htmlCardProfissionalApi(p) {
+  const visual = visualCategoria(p.especialidade);
+  const regiao = String(p.regiao || "").trim();
+  const total = Number(p.total_avaliacoes !== undefined ? p.total_avaliacoes : p.numAvaliacoes) || 0;
+  const media = Number(p.nota_media !== undefined ? p.nota_media : p.nota) || 0;
+  const descricao = String(p.descricao || "").trim();
+  const foto = p.foto ? ` style="background-image:url('${escaparHtml(encodeURI(String(p.foto)).replace(/'/g, "%27"))}')"` : "";
+  return `
+    <article class="cartao card-prof"${visual.id ? ` data-categoria="${visual.id}"` : ""}>
+      <div class="card-prof-topo">
+        <span class="avatar avatar-prof${p.foto ? " com-foto" : ""}"${foto}>${p.foto ? "" : escaparHtml(iniciaisDoNome(p.nome))}</span>
+        <div class="card-prof-id">
+          <strong>${escaparHtml(p.nome)}</strong>
+          <span class="tag-categoria"><span class="icone">${visual.icone}</span><span>${escaparHtml(p.especialidade || "Profissional")}</span></span>
+        </div>
+      </div>
+      <p class="card-prof-regiao"><span class="icone">location_on</span><span>${escaparHtml(regiao || "Região não informada")}</span></p>
+      <div class="card-prof-nota">${htmlResumoAvaliacao(media, total)}</div>
+      ${descricao ? `<p class="card-prof-descricao">${escaparHtml(descricao.length > 110 ? descricao.slice(0, 110) + "…" : descricao)}</p>` : ""}
+      <div class="card-prof-acoes">
+        <a class="btn btn-primario btn-pequeno" href="perfil-profissional.html?id=${encodeURIComponent(p.id)}">Ver perfil</a>
+        ${p.disponivel === false ? '<span class="selo-indisponivel">Indisponível</span>' : ""}
+      </div>
+    </article>`;
+}
+
+/** Ordenação estável e "humana" (sem diferenciar maiúsculas/acentos) de uma página de resultados. */
+const COLETOR_PT_BR = new Intl.Collator("pt-BR", { sensitivity: "base", numeric: true });
+function ordenarItensBusca(itens, criterio) {
+  const partes = String(criterio || "nome_asc").split("_");
+  const chave = partes[0] === "especialidade" ? "especialidade" : "nome";
+  const fator = partes[1] === "desc" ? -1 : 1;
+  return itens.map(function (item, i) { return { item: item, i: i }; }).sort(function (a, b) {
+    return fator * COLETOR_PT_BR.compare(String(a.item[chave] || ""), String(b.item[chave] || ""))
+      || COLETOR_PT_BR.compare(String(a.item.nome || ""), String(b.item.nome || ""))
+      || a.i - b.i;
+  }).map(function (x) { return x.item; });
 }
 
 function htmlCardProfissional(p) {
@@ -106,11 +153,6 @@ async function requisicaoAutenticada(caminho, opcoes = {}) {
   });
   const dados = await resposta.json().catch(() => null);
   if (!resposta.ok) {
-    if (resposta.status === 401 && sessionStorage.getItem("token") === token) {
-      sessionStorage.removeItem("token");
-      sessionStorage.removeItem("usuario");
-      window.location.replace("login.html");
-    }
     const detalhe = dados?.detail;
     throw new Error(typeof detalhe === "string" ? detalhe : `Falha na operação (${resposta.status}).`);
   }
@@ -124,27 +166,26 @@ function escaparSolicitacao(valor) {
 async function escolherServicoSolicitacao(profissionalId, botao) {
   let usuario = null;
   try { usuario = JSON.parse(sessionStorage.getItem("usuario") || "null"); } catch (_) {}
-  if (usuario?.tipo !== "cliente") { alert("Entre com uma conta de cliente para solicitar serviços."); return; }
+  if (usuario?.tipo !== "cliente") { mostrarToast("Entre com uma conta de cliente para solicitar serviços.", "info"); return; }
   const servicos = await fetch(`${API_BASE_URL}/profissionais/${encodeURIComponent(profissionalId)}/servicos`).then(async r => {
     if (!r.ok) throw new Error("Não foi possível carregar os serviços disponíveis.");
     return r.json();
   });
   if (!servicos.length) throw new Error("Este profissional ainda não oferece serviços.");
   const painel = document.createElement("div");
-  painel.className = "cartao";
-  painel.style.cssText = "padding:16px;margin-top:16px";
-  painel.innerHTML = `<label for="servicoSolicitacao">Escolha o serviço desejado</label><select id="servicoSolicitacao" style="width:100%;margin:12px 0;padding:10px"><option value="">Selecione...</option>${servicos.map(s => `<option value="${s.id}">${escaparSolicitacao(s.nome)} — R$ ${Number(s.preco).toFixed(2)}</option>`).join("")}</select><button type="button" class="btn btn-primario" id="confirmarSolicitacao">Confirmar solicitação</button><p id="erroSolicitacao" role="alert"></p>`;
+  painel.className = "painel-solicitar";
+  painel.innerHTML = `<label for="servicoSolicitacao" class="rotulo-campo">Escolha o serviço desejado</label><div class="campo"><span class="icone">handyman</span><select id="servicoSolicitacao"><option value="">Selecione...</option>${servicos.map(s => `<option value="${s.id}">${escaparSolicitacao(s.nome)} — R$ ${Number(s.preco).toFixed(2)}</option>`).join("")}</select></div><button type="button" class="btn btn-primario btn-bloco" id="confirmarSolicitacao">Confirmar solicitação</button><p id="erroSolicitacao" role="alert" class="erro-campo"></p>`;
   botao.insertAdjacentElement("afterend", painel);
   botao.disabled = true;
   painel.querySelector("#confirmarSolicitacao").addEventListener("click", async () => {
     const servico_id = Number(painel.querySelector("#servicoSolicitacao").value);
     if (!servico_id) { painel.querySelector("#erroSolicitacao").textContent = "Escolha um serviço."; return; }
     const confirmar = painel.querySelector("#confirmarSolicitacao");
-    confirmar.disabled = true;
+    definirCarregando(confirmar, true, "Enviando...");
     try {
       const item = await requisicaoAutenticada("/solicitacoes", { method: "POST", body: JSON.stringify({ profissional_id: profissionalId, servico_id }) });
-      window.location.href = `pagamento.html?solicitacao=${item.id}`;
-    } catch (erro) { painel.querySelector("#erroSolicitacao").textContent = erro.message; confirmar.disabled = false; }
+      window.location.href = `solicitacao-detalhe.html?id=${item.id}`;
+    } catch (erro) { painel.querySelector("#erroSolicitacao").textContent = erro.message; definirCarregando(confirmar, false); }
   });
 }
 
@@ -152,29 +193,19 @@ function htmlEstadoVazio(icone, texto) {
   return `<div class="estado-vazio"><span class="icone">${icone}</span><p>${texto}</p></div>`;
 }
 
-function renderizarAvaliacoesEm(idContainer) {
+/**
+ * "Avaliações recentes" da home. Ainda não existe endpoint de avaliações, e este
+ * frontend NÃO exibe depoimentos fictícios como se fossem reais: mostra o estado vazio.
+ * Quando houver API, passe a lista em `avaliacoes` (formato em INTEGRACAO-BACKEND.md).
+ */
+function renderizarAvaliacoesEm(idContainer, avaliacoes) {
   const container = document.getElementById(idContainer);
   if (!container) return;
-
-  container.innerHTML = htmlEstadoVazio("star_outline", "Ainda não há avaliações registradas.");
-  return;
-  /* Dados de demonstração desativados.
-  container.innerHTML = AVALIACOES_MOCK.map(function (item) {
-    return `
-      <article class="cartao avaliacao-card">
-        <div class="badge-avaliacao">${renderizarEstrelas(item.nota)}</div>
-        <p class="depoimento">"${item.depoimento}"</p>
-        <div class="avaliacao-autor">
-          <span class="avaliacao-avatar">${iniciaisDoNome(item.nome)}</span>
-          <div class="info">
-            <strong>${item.nome}</strong>
-            <span>${item.papel} · ${item.servico}</span>
-          </div>
-        </div>
-      </article>
-    `;
-  }).join("");
-  */
+  if (!avaliacoes || !avaliacoes.length) {
+    container.innerHTML = htmlEstadoVazio("reviews", "As avaliações de clientes aparecerão aqui depois dos primeiros serviços concluídos.");
+    return;
+  }
+  container.innerHTML = avaliacoes.map(htmlAvaliacaoCard).map(function (cartao) { return `<div class="cartao">${cartao}</div>`; }).join("");
 }
 
 /* ---------------------------------------------------------------------- */
@@ -209,111 +240,39 @@ saudacao.textContent = usuarioLogado?.nome || "Cliente";
 
   const gradeCategorias = document.getElementById("gradeCategoriasApp");
   if (gradeCategorias) {
-    gradeCategorias.textContent = "Carregando especialidades...";
+    gradeCategorias.innerHTML = Array.from({ length: 6 }).map(function () { return '<div class="skeleton" style="min-height:104px" aria-hidden="true"></div>'; }).join("");
     fetch(`${API_BASE_URL}/profissionais?limit=100`)
       .then(r => { if (!r.ok) throw new Error("Falha ao consultar especialidades"); return r.json(); })
       .then(lista => {
         const nomes = [...new Set(lista.map(p => String(p.especialidade || "").trim()).filter(Boolean))].sort();
-        gradeCategorias.innerHTML = nomes.length ? nomes.map(nome =>
-          `<a class="categoria-card" href="busca.html?categoria=${encodeURIComponent(nome)}"><span class="categoria-icone icone">handyman</span><span class="nome">${escaparHtml(nome)}</span></a>`
-        ).join("") : htmlEstadoVazio("category", "Ainda não há especialidades cadastradas.");
-      }).catch(() => { gradeCategorias.textContent = "Não foi possível carregar as especialidades."; });
+        // Cada categoria resolve o PRÓPRIO ícone e gradiente (antes todas usavam "handyman").
+        gradeCategorias.innerHTML = nomes.length ? nomes.map(nome => {
+          const visual = visualCategoria(nome);
+          return `<a class="categoria-card"${visual.id ? ` data-categoria="${visual.id}"` : ""} href="busca.html?categoria=${encodeURIComponent(nome)}"><span class="categoria-icone icone">${visual.icone}</span><span class="nome">${escaparHtml(nome)}</span></a>`;
+        }).join("") : htmlEstadoVazio("category", "Ainda não há especialidades cadastradas.");
+      }).catch(() => { gradeCategorias.innerHTML = htmlEstadoErro("Não foi possível carregar as especialidades."); });
   }
 
   const gradeRecomendados = document.getElementById("gradeProfissionaisRecomendados");
   if (gradeRecomendados) {
-    gradeRecomendados.textContent = "Carregando profissionais...";
+    gradeRecomendados.innerHTML = htmlSkeletonLinhas(3, 220);
     fetch(`${API_BASE_URL}/profissionais?limit=3`)
       .then(resposta => { if (!resposta.ok) throw new Error("Falha na consulta"); return resposta.json(); })
       .then(profissionais => {
-        gradeRecomendados.innerHTML = profissionais.length ? profissionais.map(p => `
-          <article class="cartao card-profissional">
-            <div class="midia-corpo">
-              <div class="card-profissional-topo">
-                <span class="avatar">${escaparHtml(iniciaisDoNome(p.nome))}</span>
-                <div class="card-profissional-nome"><strong>${escaparHtml(p.nome)}</strong>
-                  <span>${escaparHtml(p.especialidade)}</span></div>
-              </div>
-              <p class="descricao">Profissional cadastrado no Reparaê</p>
-              <div class="card-profissional-acoes"><a class="btn btn-secundario" href="perfil-profissional.html?id=${encodeURIComponent(p.id)}">Ver perfil</a></div>
-            </div>
-          </article>`).join("") : htmlEstadoVazio("search_off", "Ainda não há profissionais cadastrados.");
+        gradeRecomendados.innerHTML = profissionais.length
+          ? profissionais.map(htmlCardProfissionalApi).join("")
+          : htmlEstadoVazio("search_off", "Ainda não há profissionais cadastrados.");
       })
-      .catch(() => { gradeRecomendados.textContent = "Não foi possível carregar os profissionais."; });
+      .catch(() => { gradeRecomendados.innerHTML = htmlEstadoErro("Não foi possível carregar os profissionais."); });
   }
 
-  
-const listaHome = document.getElementById("listaSolicitacoesHome");
+  const listaHome = document.getElementById("listaSolicitacoesHome");
+  if (listaHome) requisicaoAutenticada("/solicitacoes").then(itens => {
+    listaHome.innerHTML = itens.length ? itens.slice(0, 3).map(i => cartaoSolicitacao(i, { perfil: "cliente", compacto: true })).join("") : htmlEstadoVazio("inbox", "Você ainda não fez nenhuma solicitação. Busque um profissional para começar.");
+    if (typeof enriquecerNomes === "function") enriquecerNomes(listaHome);
+  }).catch(e => { listaHome.innerHTML = htmlEstadoErro(e.message); });
 
-if (listaHome) {
-  requisicaoAutenticada("/solicitacoes")
-    .then(async itens => {
-      const recentes = itens.slice(0, 5);
-
-      if (!recentes.length) {
-        listaHome.innerHTML = htmlEstadoVazio(
-          "inbox",
-          "Nenhuma solicitação disponível."
-        );
-        return;
-      }
-
-      const idsProfissionais = [
-        ...new Set(recentes.map(item => item.profissional_id))
-      ];
-
-      const dadosProfissionais = new Map();
-
-      await Promise.all(idsProfissionais.map(async id => {
-        try {
-          const [profissionalResp, servicosResp] = await Promise.all([
-            fetch(`${API_BASE_URL}/profissionais/${encodeURIComponent(id)}`),
-            fetch(`${API_BASE_URL}/profissionais/${encodeURIComponent(id)}/servicos`)
-          ]);
-
-          const profissional = profissionalResp.ok
-            ? await profissionalResp.json()
-            : null;
-
-          const servicos = servicosResp.ok
-            ? await servicosResp.json()
-            : [];
-
-          dadosProfissionais.set(Number(id), {
-            profissional,
-            servicos: Array.isArray(servicos) ? servicos : []
-          });
-
-        } catch (erro) {
-          console.warn("Erro ao carregar dados do profissional:", erro);
-
-          dadosProfissionais.set(Number(id), {
-            profissional: null,
-            servicos: []
-          });
-        }
-      }));
-
-      listaHome.innerHTML = recentes.map(item => {
-        const dados = dadosProfissionais.get(
-          Number(item.profissional_id)
-        );
-
-        const profissional = dados?.profissional || null;
-
-        const servico = dados?.servicos.find(s =>
-          Number(s.id) === Number(item.servico_id)
-        ) || null;
-
-        return cartaoSolicitacao(item, profissional, servico);
-      }).join("");
-    })
-    .catch(erro => {
-      listaHome.textContent = erro.message;
-    });
-}
-
-renderizarAvaliacoesEm("gradeAvaliacoesApp");
+  renderizarAvaliacoesEm("gradeAvaliacoesApp");
 }
 
 /* ---------------------------------------------------------------------- */
@@ -358,7 +317,13 @@ function configurarBusca() {
       botao.type = "button";
       botao.className = "chip" + (filtro.value === nome ? " ativo" : "");
       botao.dataset.cat = nome;
-      botao.textContent = nome || "Todos";
+      botao.setAttribute("aria-pressed", String(filtro.value === nome));
+      const icone = document.createElement("span");
+      icone.className = "icone";
+      icone.textContent = nome ? visualCategoria(nome).icone : "apps";
+      const rotulo = document.createElement("span");
+      rotulo.textContent = nome || "Todos";
+      botao.append(icone, rotulo);
       chips.append(botao);
     }
   }
@@ -407,7 +372,7 @@ function configurarBusca() {
       q: campo.value.trim(), categoria: filtro.value, regiao: regiao.value.trim(),
       ordenar: ordenar.value, pagina: String(paginaAtual), por_pagina: String(porPagina)
     });
-    resultados.textContent = "Buscando profissionais cadastrados...";
+    resultados.innerHTML = htmlSkeletonLinhas(3, 220);
     resumo.textContent = "Consultando profissionais...";
     if (paginacao) paginacao.hidden = true;
     try {
@@ -427,28 +392,18 @@ function configurarBusca() {
         paginaAtual = 1;
         atualizarURL();
       }
-      const profissionais = dados.itens;
+      // Ordenação visual estável por página (ignora acentos/maiúsculas). A ordem ENTRE páginas é do backend.
+      const profissionais = ordenarItensBusca(dados.itens, ordenar.value);
       resumo.textContent = dados.total === 0 ? "0 profissionais encontrados" :
         `${dados.total} ${dados.total === 1 ? "profissional encontrado" : "profissionais encontrados"} — Página ${paginaAtual} de ${dados.total_paginas}`;
-      resultados.innerHTML = profissionais.length ? profissionais.map(p => `
-        <article class="cartao card-profissional">
-          <div class="midia-corpo">
-            <div class="card-profissional-topo">
-              <span class="avatar">${escaparHtml(iniciaisDoNome(p.nome))}</span>
-              <div class="card-profissional-nome"><strong>${escaparHtml(p.nome)}</strong>
-                <span>${escaparHtml(p.especialidade)}</span></div>
-            </div>
-            <p class="descricao">${escaparHtml(p.regiao || "Região não informada")}</p>
-            <div class="card-profissional-acoes">
-              <a class="btn btn-secundario" href="perfil-profissional.html?id=${encodeURIComponent(p.id)}">Ver perfil</a>
-            </div>
-          </div>
-        </article>`).join("") : htmlEstadoVazio("search_off", "Nenhum profissional encontrado para os filtros escolhidos.");
+      resultados.innerHTML = profissionais.length
+        ? profissionais.map(htmlCardProfissionalApi).join("")
+        : htmlEstadoVazio("search_off", "Nenhum profissional encontrado para os filtros escolhidos. Tente remover algum filtro.");
       renderizarPaginacao(dados.total_paginas);
     } catch (_) {
       if (atual === requisicao) {
         resumo.textContent = "Não foi possível consultar os profissionais.";
-        resultados.textContent = "Verifique sua conexão e se a API está funcionando.";
+        resultados.innerHTML = htmlEstadoErro("Verifique sua conexão e se a API está funcionando.", true);
         if (paginacao) paginacao.hidden = true;
       }
     }
@@ -479,6 +434,7 @@ function configurarBusca() {
     renderizarChips();
     reiniciarBusca();
   });
+  resultados.addEventListener("click", e => { if (e.target.closest("[data-tentar-novamente]")) executarBusca(); });
   formulario.addEventListener("submit", e => { e.preventDefault(); reiniciarBusca(); });
   filtro.addEventListener("change", () => {renderizarChips(); reiniciarBusca();});
   ordenar.addEventListener("change", reiniciarBusca);
@@ -491,345 +447,9 @@ function configurarBusca() {
 }
 
 /* ---------------------------------------------------------------------- */
-/* PERFIL PÚBLICO DO PROFISSIONAL                                         */
+/* PERFIL PÚBLICO, PERFIL EDITÁVEL e SOLICITAÇÕES                         */
+/* Movidos para scripts/perfil.js e scripts/solicitacoes.js.              */
 /* ---------------------------------------------------------------------- */
-
-async function configurarPerfilProfissionalPublico() {
-  const container = document.getElementById("perfilProfissionalConteudo");
-  if (!container) return;
-  const id = Number(new URLSearchParams(location.search).get("id"));
-  if (!Number.isInteger(id) || id <= 0) {
-    container.textContent = "Profissional não encontrado.";
-    return;
-  }
-  try {
-    const resposta = await fetch(`${API_BASE_URL}/profissionais/${id}`);
-    if (!resposta.ok) throw new Error("Profissional não encontrado.");
-    const p = await resposta.json();
-    document.getElementById("perfilNome").textContent = p.nome;
-    document.getElementById("perfilServico").textContent = p.especialidade;
-    document.getElementById("perfilAvatar").textContent = iniciaisDoNome(p.nome);
-    // Dados públicos recebidos da API (não utilizar dados privados da sessão).
-    const descricao = String(p.descricao || p.biografia || "").trim();
-    const biografia = String(p.biografia || "").trim();
-    const experienciaTexto = String(p.experiencia || "").trim();
-    const regiao = String(p.regiao || "").trim();
-    document.getElementById("perfilDescricao").textContent = descricao || "Informações profissionais ainda não cadastradas.";
-    const avaliacao = document.getElementById("perfilAvaliacao");
-    if (avaliacao) avaliacao.textContent = "Ainda sem avaliações";
-    const experiencia = document.getElementById("perfilExperiencia");
-    if (experiencia) experiencia.textContent = experienciaTexto || "Não informada";
-    const stats = document.getElementById("perfilStats");
-    if (stats) stats.textContent = regiao ? `Região de atendimento: ${regiao}` : "Região de atendimento não informada.";
-    const sobre = document.getElementById("secaoSobreMim");
-    if (sobre) {
-      sobre.hidden = !biografia;
-      // Mantém a estrutura do HTML e insere o texto em um parágrafo próprio.
-      let textoSobre = sobre.querySelector("[data-biografia-publica]");
-      if (biografia && !textoSobre) {
-        textoSobre = document.createElement("p");
-        textoSobre.dataset.biografiaPublica = "";
-        sobre.appendChild(textoSobre);
-      }
-      if (textoSobre) textoSobre.textContent = biografia;
-    }
-    const portfolio = document.getElementById("secaoPortfolio");
-    if (portfolio) portfolio.hidden = true;
-    const solicitar = document.getElementById("botaoSolicitarPerfil");
-    if (solicitar) {
-      solicitar.disabled = !p.disponivel;
-      solicitar.title = p.disponivel ? "Solicitar serviço" : "Profissional indisponível";
-      solicitar.addEventListener("click", async () => {
-        if (solicitar.disabled) return;
-        try { await escolherServicoSolicitacao(p.id, solicitar); }
-        catch (erro) { alert(erro.message); }
-      });
-    }
-    const avaliacoes = document.getElementById("gradeAvaliacoesPerfil");
-    if (avaliacoes) avaliacoes.textContent = "Nenhuma avaliação registrada.";
-  } catch (erro) {
-    container.textContent = "Não foi possível carregar o profissional cadastrado.";
-  }
-}
-
-/* ---------------------------------------------------------------------- */
-/* SOLICITAÇÕES DO CLIENTE                                                */
-/* ---------------------------------------------------------------------- */
-
-
-function cartaoSolicitacao(item, profissional, servico) {
-  const nomeProfissional =
-    profissional?.nome || `Profissional #${item.profissional_id}`;
-
-  const nomeServico =
-    servico?.nome || `Serviço #${item.servico_id}`;
-
-  return `<article class="cartao" style="padding:18px;margin:12px 0">
-    <strong>Solicitação #${item.id}</strong>
-    <p>${escaparSolicitacao(nomeProfissional)} · ${escaparSolicitacao(nomeServico)}</p>
-    <p>Status: <strong>${escaparSolicitacao(item.status)}</strong></p>
-    <a class="btn btn-secundario" href="solicitacao-detalhe.html?id=${item.id}">Ver detalhes</a>
-  </article>`;
-}
-
-async function carregarSolicitacoes(container, abas, tipo) {
-  const carregar = async () => {
-    container.textContent = "Carregando solicitações...";
-
-    try {
-      const itens = await requisicaoAutenticada("/solicitacoes");
-
-      const filtro = [...abas].find(a =>
-        a.classList.contains("ativa")
-      )?.dataset.status;
-
-      const grupos = tipo === "cliente" ? {
-        andamento: ["Pendente", "Aceita"],
-        concluida: ["Concluída"],
-        cancelada: ["Cancelada", "Recusada"]
-      } : {
-        nova: ["Pendente"],
-        aceita: ["Aceita"],
-        andamento: ["Aceita"],
-        historico: ["Concluída", "Cancelada", "Recusada"]
-      };
-
-      const selecionados = itens.filter(i =>
-        (grupos[filtro] || []).includes(i.status)
-      );
-
-      if (!selecionados.length) {
-        container.innerHTML = htmlEstadoVazio(
-          "inbox",
-          "Nenhuma solicitação nesta categoria."
-        );
-        return;
-      }
-
-      // Busca os dados de cada profissional uma única vez
-      const idsProfissionais = [
-        ...new Set(selecionados.map(i => i.profissional_id))
-      ];
-
-      const dadosProfissionais = new Map();
-
-      await Promise.all(idsProfissionais.map(async idProfissional => {
-        try {
-          const [profissionalResp, servicosResp] = await Promise.all([
-            fetch(`${API_BASE_URL}/profissionais/${encodeURIComponent(idProfissional)}`),
-            fetch(`${API_BASE_URL}/profissionais/${encodeURIComponent(idProfissional)}/servicos`)
-          ]);
-
-          const profissional = profissionalResp.ok
-            ? await profissionalResp.json()
-            : null;
-
-          const servicos = servicosResp.ok
-            ? await servicosResp.json()
-            : [];
-
-          dadosProfissionais.set(Number(idProfissional), {
-            profissional,
-            servicos: Array.isArray(servicos) ? servicos : []
-          });
-
-        } catch (erro) {
-          console.warn(
-            `Não foi possível carregar o profissional ${idProfissional}:`,
-            erro
-          );
-
-          dadosProfissionais.set(Number(idProfissional), {
-            profissional: null,
-            servicos: []
-          });
-        }
-      }));
-
-      // Monta os cartões com os nomes encontrados
-      container.innerHTML = selecionados.map(item => {
-        const dados = dadosProfissionais.get(
-          Number(item.profissional_id)
-        );
-
-        const profissional = dados?.profissional || null;
-
-        const servico = dados?.servicos.find(s =>
-          Number(s.id) === Number(item.servico_id)
-        ) || null;
-
-        return cartaoSolicitacao(item, profissional, servico);
-      }).join("");
-
-    } catch (erro) {
-      container.textContent = erro.message;
-    }
-  };
-
-  abas.forEach(aba => aba.addEventListener("click", () => {
-    abas.forEach(a => a.classList.remove("ativa"));
-    aba.classList.add("ativa");
-    carregar();
-  }));
-
-  await carregar();
-}
-
-
-function configurarSolicitacoesCliente() {
-  const container = document.getElementById("listaSolicitacoesCliente");
-  if (container) carregarSolicitacoes(container, document.querySelectorAll("#abasSolicitacoesCliente .aba"), "cliente");
-}
-
-function configurarSolicitacoesProfissional() {
-  const container = document.getElementById("listaSolicitacoesProfissional");
-  if (container) carregarSolicitacoes(container, document.querySelectorAll("#abasSolicitacoesProfissional .aba"), "profissional");
-}
-
-
-async function configurarSolicitacaoDetalhe() {
-  const container = document.getElementById("detalheSolicitacaoConteudo");
-  if (!container) return;
-
-  const id = Number(new URLSearchParams(location.search).get("id"));
-
-  if (!Number.isInteger(id) || id <= 0) {
-    container.textContent = "Solicitação inválida.";
-    return;
-  }
-
-  let usuario = null;
-
-  try {
-    usuario = JSON.parse(sessionStorage.getItem("usuario") || "null");
-  } catch (_) {}
-
-  async function carregar() {
-    try {
-      const item = await requisicaoAutenticada(`/solicitacoes/${id}`);
-
-      let nomeProfissional = `Profissional #${item.profissional_id}`;
-      let nomeServico = `Serviço #${item.servico_id}`;
-
-      // Busca os dados do profissional e seus serviços
-      try {
-        const [profissionalResp, servicosResp] = await Promise.all([
-          fetch(`${API_BASE_URL}/profissionais/${encodeURIComponent(item.profissional_id)}`),
-          fetch(`${API_BASE_URL}/profissionais/${encodeURIComponent(item.profissional_id)}/servicos`)
-        ]);
-
-        if (profissionalResp.ok) {
-          const profissional = await profissionalResp.json();
-          nomeProfissional = profissional.nome || nomeProfissional;
-        }
-
-        if (servicosResp.ok) {
-          const servicos = await servicosResp.json();
-          const servico = servicos.find(
-            s => Number(s.id) === Number(item.servico_id)
-          );
-
-          if (servico) {
-            nomeServico = servico.nome || nomeServico;
-          }
-        }
-      } catch (erro) {
-        console.warn("Não foi possível carregar os nomes:", erro);
-      }
-
-      let linhaPagamento = "";
-      if (usuario?.tipo === "cliente" || usuario?.tipo === "profissional") {
-        try {
-          const pg = await requisicaoAutenticada(`/pagamentos/solicitacao/${id}`);
-          const rot = { pago: "Pago", pendente: "Aguardando pagamento", criando: "Aguardando pagamento" }[pg.status] || "Não pago";
-          linhaPagamento = `<p>Pagamento: <strong>${rot}</strong> · ${formatarMoeda(pg.valor)}</p>`;
-          if (usuario.tipo === "cliente" && pg.status !== "pago") linhaPagamento += `<a class="btn btn-primario" href="pagamento.html?solicitacao=${id}">Pagar com Pix</a>`;
-        } catch (_) {
-          if (usuario?.tipo === "cliente" && ["Pendente", "Aceita", "Concluída"].includes(item.status)) linhaPagamento = `<a class="btn btn-primario" href="pagamento.html?solicitacao=${id}">Pagar com Pix</a>`;
-        }
-      }
-
-      const acoes =
-        usuario?.tipo === "cliente" && item.status === "Pendente"
-          ? ["Cancelada"]
-          : usuario?.tipo === "profissional" && item.status === "Pendente"
-          ? ["Aceita", "Recusada"]
-          : usuario?.tipo === "profissional" && item.status === "Aceita"
-          ? ["Concluída"]
-          : [];
-
-      container.innerHTML = `
-        <h1>Solicitação #${item.id}</h1>
-
-        <p>Status: <strong>${escaparSolicitacao(item.status)}</strong></p>
-
-        <p>
-          Serviço: ${escaparSolicitacao(nomeServico)}
-          · Profissional: ${escaparSolicitacao(nomeProfissional)}
-        </p>
-
-        <p>Data: ${escaparSolicitacao(item.data)}</p>
-
-        ${linhaPagamento}
-
-        <div id="acoesSolicitacao">
-          ${acoes.map(a => `
-            <button
-              type="button"
-              class="btn btn-primario"
-              data-novo-status="${a}"
-              style="margin:6px"
-            >
-              ${
-                a === "Cancelada" ? "Cancelar" :
-                a === "Aceita" ? "Aceitar" :
-                a === "Recusada" ? "Recusar" :
-                "Concluir"
-              }
-            </button>
-          `).join("")}
-        </div>
-
-        <p id="erroAtualizacaoSolicitacao" role="alert"></p>
-
-        <a href="${
-          usuario?.tipo === "profissional"
-            ? "solicitacoes-profissional.html"
-            : "solicitacoes-cliente.html"
-        }">
-          Voltar às solicitações
-        </a>
-      `;
-
-      container.querySelectorAll("[data-novo-status]").forEach(botao => {
-        botao.addEventListener("click", async () => {
-          botao.disabled = true;
-
-          try {
-            await requisicaoAutenticada(`/solicitacoes/${id}/status`, {
-              method: "PATCH",
-              body: JSON.stringify({
-                status: botao.dataset.novoStatus
-              })
-            });
-
-            await carregar();
-          } catch (erro) {
-            container.querySelector("#erroAtualizacaoSolicitacao").textContent =
-              erro.message;
-            botao.disabled = false;
-          }
-        });
-      });
-
-    } catch (erro) {
-      container.textContent = erro.message;
-    }
-  }
-
-  await carregar();
-}
-
 
 /* ---------------------------------------------------------------------- */
 /* CONTA DO CLIENTE                                                       */
@@ -863,6 +483,8 @@ async function configurarContaCliente() {
     mostrarMensagem(mensagem, "Erro ao carregar a conta. Verifique o login e a API.", "erro");
     return;
   }
+  const sairConta = document.getElementById("botaoSairConta");
+  if (sairConta) sairConta.addEventListener("click", function () { sessionStorage.removeItem("token"); sessionStorage.removeItem("usuario"); });
   const excluir = document.getElementById("botaoExcluirConta");
   if (excluir) excluir.addEventListener("click", async function () {
     if (!window.confirm("Excluir sua conta permanentemente? Essa ação não pode ser desfeita.")) return;
@@ -914,6 +536,8 @@ async function configurarDashboardProfissional() {
   if (!saudacao) return;
   const usuario = JSON.parse(sessionStorage.getItem("usuario") || "null");
   saudacao.textContent = usuario?.nome?.split(" ")[0] || "Profissional";
+  const linkPerfil = document.getElementById("linkMeuPerfilPublico");
+  if (linkPerfil && usuario?.id) linkPerfil.href = `perfil-profissional.html?id=${encodeURIComponent(usuario.id)}`;
   const recentes = document.getElementById("listaSolicitacoesRecentes");
   const servicos = document.getElementById("listaMeusServicosResumo");
   try {
@@ -931,13 +555,16 @@ async function configurarDashboardProfissional() {
       if (el) el.textContent = solicitacoes.filter(criterio).length;
     });
     if (recentes) recentes.innerHTML = solicitacoes.length
-      ? solicitacoes.slice(0, 5).map(s => `<div class="cartao" style="margin-bottom:10px;padding:14px">Solicitação #${s.id} — ${s.status} <a href="solicitacao-detalhe.html?id=${s.id}">Ver detalhes</a></div>`).join("")
-      : htmlEstadoVazio("inbox", "Nenhuma solicitação recebida.");
-    if (servicos) servicos.textContent = meusServicos.length ? meusServicos.map(s => s.nome).join(" • ") : "Nenhum serviço cadastrado.";
+      ? solicitacoes.slice(0, 3).map(s => cartaoSolicitacao(s, { perfil: "profissional", compacto: true })).join("")
+      : htmlEstadoVazio("inbox", "Nenhuma solicitação recebida ainda.");
+    if (recentes && typeof enriquecerNomes === "function") enriquecerNomes(recentes);
+    if (servicos) servicos.innerHTML = meusServicos.length
+      ? meusServicos.map(s => { const v = visualCategoria(s.nome); return `<span class="tag-categoria"${v.id ? ` data-categoria="${v.id}"` : ""}><span class="icone">${v.icone}</span><span>${escaparHtml(s.nome)}</span></span>`; }).join("")
+      : htmlEstadoVazio("handyman", "Nenhum serviço cadastrado. Adicione os serviços que você oferece.");
     document.querySelectorAll(".aviso-mock").forEach(el => el.remove());
   } catch (erro) {
-    if (recentes) recentes.textContent = `Não foi possível carregar o painel: ${erro.message}`;
-    if (servicos) servicos.textContent = "Não foi possível carregar os serviços.";
+    if (recentes) recentes.innerHTML = htmlEstadoErro(`Não foi possível carregar o painel: ${erro.message}`);
+    if (servicos) servicos.innerHTML = htmlEstadoErro("Não foi possível carregar os serviços.");
   }
 }
 
@@ -965,43 +592,18 @@ async function configurarServicosProfissional() {
   function renderizar() {
     listaAtuais.innerHTML = atuais.length ? atuais.map(s => `<span class="chip-removivel">${escaparSolicitacao(s.nome)} <button type="button" data-remover="${s.id}" aria-label="Remover ${escaparSolicitacao(s.nome)}">✕</button></span>`).join("") : htmlEstadoVazio("handyman", "Você ainda não adicionou nenhum serviço.");
     listaAtuais.querySelectorAll("[data-remover]").forEach(b => b.addEventListener("click", async () => {
-      try { await requisicaoAutenticada(`/me/servicos/${b.dataset.remover}`, {method:"DELETE"}); await carregar(); }
-      catch(e) { alert(e.message); }
+      try { await requisicaoAutenticada(`/me/servicos/${b.dataset.remover}`, {method:"DELETE"}); await carregar(); mostrarToast("Serviço removido.", "info"); }
+      catch(e) { mostrarToast(e.message, "erro"); }
     }));
     const disponiveisCategoria = catalogo.filter(s => String(s.categoria_id) === seletor.value && !atuais.some(a => a.id === s.id));
-    disponiveis.innerHTML = disponiveisCategoria.map(s => `<button type="button" class="servico-checkbox" data-adicionar="${s.id}">${escaparSolicitacao(s.nome)}</button>`).join("");
+    disponiveis.innerHTML = !seletor.value ? '<p class="texto-ajuda">Escolha uma categoria para ver os serviços disponíveis.</p>' : !disponiveisCategoria.length ? '<p class="texto-ajuda">Você já adicionou todos os serviços desta categoria.</p>' : "";
+    disponiveis.innerHTML += disponiveisCategoria.map(s => `<button type="button" class="servico-checkbox" data-adicionar="${s.id}">${escaparSolicitacao(s.nome)}</button>`).join("");
     disponiveis.querySelectorAll("[data-adicionar]").forEach(b => b.addEventListener("click", async () => {
-      try { await requisicaoAutenticada(`/me/servicos/${b.dataset.adicionar}`, {method:"POST"}); await carregar(); }
-      catch(e) { alert(e.message); }
+      try { await requisicaoAutenticada(`/me/servicos/${b.dataset.adicionar}`, {method:"POST"}); await carregar(); mostrarToast("Serviço adicionado.", "sucesso"); }
+      catch(e) { mostrarToast(e.message, "erro"); }
     }));
   }
   seletor.addEventListener("change", renderizar);
-  try { await carregar(); } catch(e) { listaAtuais.textContent = `Erro ao carregar serviços: ${e.message}`; }
-}
-
-/* ---------------------------------------------------------------------- */
-/* PERFIL PROFISSIONAL EDITÁVEL                                          */
-/* ---------------------------------------------------------------------- */
-
-async function configurarPerfilProfissionalEditar() {
-  const formulario = document.getElementById("formPerfilProfissionalEditar");
-  if (!formulario) return;
-  const mensagem = document.getElementById("mensagemPerfilProfissionalEditar");
-  configurarContadorCaracteres("editarBiografia", "contadorEditarBiografia");
-  const campos = {nome:"editarNome", descricao:"editarDescricao", biografia:"editarBiografia", experiencia:"editarExperiencia", regiao:"editarRegiao"};
-  try {
-    const perfil = await requisicaoAutenticada("/me/profissional");
-    Object.entries(campos).forEach(([campo,id]) => { document.getElementById(id).value = perfil[campo] || ""; });
-    document.getElementById("editarBiografia").dispatchEvent(new Event("input"));
-  } catch(e) { mostrarMensagem(mensagem, e.message, "erro"); }
-  formulario.addEventListener("submit", async evento => {
-    evento.preventDefault();
-    const dados = Object.fromEntries(Object.entries(campos).map(([campo,id]) => [campo,document.getElementById(id).value.trim()]));
-    try {
-      await requisicaoAutenticada("/me/profissional", {method:"PUT", body:JSON.stringify(dados)});
-      const usuario = JSON.parse(sessionStorage.getItem("usuario") || "null");
-      if (usuario) { usuario.nome = dados.nome; sessionStorage.setItem("usuario", JSON.stringify(usuario)); }
-      mostrarMensagem(mensagem, "Perfil salvo no banco de dados!", "sucesso");
-    } catch(e) { mostrarMensagem(mensagem, e.message, "erro"); }
-  });
+  listaAtuais.innerHTML = htmlSkeletonLinhas(1, 56);
+  try { await carregar(); } catch(e) { listaAtuais.innerHTML = htmlEstadoErro(`Erro ao carregar serviços: ${e.message}`); }
 }

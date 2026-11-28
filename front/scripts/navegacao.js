@@ -45,7 +45,10 @@ function renderizarNavegacao(tipoUsuario, paginaAtiva) {
             return `<a href="${link.href}" class="topo-app-link${ativo}"><span class="icone">${link.icone}</span>${link.label}</a>`;
           }).join("")}
         </nav>
-        <a href="login.html" class="btn btn-secundario topo-app-sair" id="botaoSair"><span class="icone">logout</span>Sair</a>
+        <div class="topo-app-acoes">
+          <a href="suporte.html" class="btn btn-secundario topo-app-sair topo-app-ajuda${paginaAtiva === "suporte" ? " ativo" : ""}" aria-label="Ajuda e suporte"><span class="icone">support_agent</span><span>Ajuda</span></a>
+          <a href="login.html" class="btn btn-secundario topo-app-sair" id="botaoSair"><span class="icone">logout</span><span>Sair</span></a>
+        </div>
       </div>
     `;
   }

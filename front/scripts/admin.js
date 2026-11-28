@@ -4,7 +4,7 @@
   let usuario;
   try { usuario = JSON.parse(sessionStorage.getItem("usuario") || "null"); } catch (_) {}
   const token = sessionStorage.getItem("token");
-  if (!token || usuario?.tipo !== "admin") { location.replace("login.html"); return; }
+  if (!token || usuario?.tipo !== "admin") { location.replace("admin-login.html"); return; }
   const auth = { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" };
   const avisar = (msg) => { estado.textContent = msg; };
   async function api(path, options = {}) {
@@ -53,6 +53,6 @@
   document.getElementById("novoUsuario").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.target);const tipo=f.get("tipo");const dados={nome:f.get("nome"),email:f.get("email"),senha:f.get("senha"),tipo};if(tipo==="profissional"){dados.especialidade=f.get("especialidade");dados.telefone=f.get("telefone");}try{await api("/usuarios",{method:"POST",body:JSON.stringify(dados)});e.target.reset();avisar("Usuário cadastrado.");await loadUsers();}catch(err){avisar(err.message);}});
   document.getElementById("novaCategoria").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.target);try{await api("/categorias",{method:"POST",body:JSON.stringify({nome:f.get("nome")})});e.target.reset();avisar("Categoria criada.");await loadCategories();}catch(err){avisar(err.message);}});
   document.getElementById("novoServico").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.target);try{await api("/servicos",{method:"POST",body:JSON.stringify({nome:f.get("nome"),preco:Number(f.get("preco")),categoria_id:Number(f.get("categoria_id")),descricao:f.get("descricao")||null})});e.target.reset();avisar("Serviço criado.");await loadServices();}catch(err){avisar(err.message);}});
-  document.getElementById("sair").addEventListener("click",()=>{sessionStorage.removeItem("token");sessionStorage.removeItem("usuario");location.replace("login.html");});
+  document.getElementById("sair").addEventListener("click",()=>{sessionStorage.removeItem("token");sessionStorage.removeItem("usuario");location.replace("admin-login.html");});
   Promise.all([loadUsers(),loadCategories(),loadServices()]).catch(e=>avisar(e.message));
 })();

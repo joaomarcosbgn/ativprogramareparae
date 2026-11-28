@@ -44,8 +44,56 @@ Endpoints (datas em ISO 8601; mensagens em ordem crescente):
 Tabela sugerida: `pagamentos(id, solicitacao_id, cliente_id, profissional_id, valor NUMERIC(10,2), status, criado_em, pago_em NULL, metodo, id_gateway)`.
 - `GET /pagamentos` → `[{ id, servico, contraparte:{nome}, valor, status:"pendente"|"pago"|"cancelado", data }]`.
   O servidor decide pelo usuário logado se é cliente ou profissional; `contraparte` é a outra pessoa.
-- **Implementado (Pix/Mercado Pago):** `POST /pagamentos/pix`, `GET /pagamentos/solicitacao/{id}`, `GET /pagamentos` (autenticados) e `POST /webhooks/mercadopago` (assinatura HMAC). Tela: `pagamento.html`.
+- A tela é **somente consulta**. Não há botão "Pagar" porque não existe gateway
+  (Pix/cartão: Mercado Pago, Stripe etc.). Cobrança, repasse ao profissional,
+  estorno e webhooks são trabalho de backend.
 
 ## 4. Pendências já existentes (fora deste pedido)
 - `categoria`, `serviços`, `área` e fotos/vídeos do cadastro de profissional também não são gravados (`POST /profissionais/{id}/midias` não existe).
 - Botões "Solicitar" mostram "Solicitado ✓" sem chamar API (dados mock).
+
+---
+
+# ADENDO — Melhorias de frontend (pendências para o backend)
+
+Chaves de ativação: `scripts/ui.js` → `REPARAE_RECURSOS` (`avaliacoes`, `suporte`, `fotos`).
+Enquanto `false`, a interface funciona só no navegador e **avisa na tela** que nada é enviado.
+
+## Avaliações (cliente → profissional)
+- `POST /solicitacoes/:id/avaliacao` — `multipart/form-data`: `nota` (1–5), `comentario`, `imagens[]` (até 4, 5 MB).
+  O servidor DEVE validar: solicitação do próprio cliente, status `Concluída`, uma avaliação por solicitação, tipo/tamanho das imagens.
+- `GET /profissionais/:id/avaliacoes` — lista de `{ id, nota, comentario, cliente_nome, criada_em, servico_nome, imagens: [url] }`.
+- Ideal: `GET /profissionais/:id` e `/profissionais/paginados` passarem a trazer `nota_media` e `total_avaliacoes` (os cards já os exibem se existirem).
+- Teste de layout sem backend: `perfil-profissional.html?id=1&previa=avaliacoes` (exemplos fictícios, com faixa de aviso).
+
+## Suporte
+- `POST /suporte/chamados` `{ categoria, assunto, descricao }` e `GET /suporte/chamados` (histórico do usuário: `{ id, categoria, assunto, status, criado_em }`).
+- Categorias usadas: conta, solicitacao, profissional, pagamento, bug, sugestao, outro.
+
+## Fotos
+- Upload da foto de perfil e do portfólio (`/me/profissional/foto`, `/me/profissional/portfolio`) + devolver `foto` e `portfolio: [url]` em `GET /profissionais/:id`.
+  O perfil público e os cards já usam `foto`/`portfolio` quando existirem.
+
+## Cadastro do profissional
+- O POST `/usuarios` **não mudou** (continua enviando só `especialidade` = categoria principal = a 1ª escolhida).
+- O frontend já coleta: várias categorias, categorias digitadas ("Outra área"), serviços do catálogo e serviços personalizados
+  (`estadoProfissional` em `cadastro.js`). Falta o backend aceitar e gravar esses dados.
+- Após o cadastro o usuário não tem sessão; a tela de sucesso leva ao login com `?proximo=perfil-profissional-editar.html` (lista de páginas permitida em `login.js`).
+
+## Solicitações
+- Nomes são resolvidos com `GET /profissionais/:id` e `GET /servicos` (já existentes). Se `/solicitacoes` passar a devolver
+  `profissional_nome`, `cliente_nome`, `servico_nome`, o frontend usa direto (e poupa as chamadas extras).
+- Status tratados: Pendente, Aceita, Recusada, Concluída, Cancelada (valores exatos usados no PATCH).
+
+## Perfil
+- A mudança do link "Ver meu perfil" assume que o id do profissional = `usuario.id` retornado no login.
+
+## Busca / ordenação
+- O frontend reordena **cada página** de resultados com `Intl.Collator('pt-BR')` (ignora acentos/maiúsculas).
+  A ordem **entre páginas** é do backend: se o `ORDER BY nome` for sensível a maiúsculas/acentos, ajuste a collation no banco.
+
+## Administração
+- `admin-login.html` usa o mesmo `POST /login` e só aceita `usuario.tipo === "admin"` (UX). A proteção real das rotas `/admin/*` é do backend.
+
+## Mocks
+- Todo dado fictício está em `scripts/mocks.js` (só carregado por Chat e Pagamentos). `dados.js` guarda apenas a taxonomia de categorias.

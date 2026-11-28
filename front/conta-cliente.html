@@ -13,10 +13,8 @@
   <link rel="stylesheet" href="estilos/base.css">
   <link rel="stylesheet" href="estilos/componentes.css">
   <link rel="stylesheet" href="estilos/app.css">
-  <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#1976D2">
-  <link rel="apple-touch-icon" href="imagens/pwa-192.png">
-  <script src="scripts/pwa.js" defer></script>
+  <link rel="stylesheet" href="estilos/ui.css">
+  <link rel="stylesheet" href="estilos/paginas.css">
 </head>
 <body class="corpo-app" data-tipo-usuario="cliente" data-pagina="perfil">
 
@@ -82,7 +80,8 @@
 
         <div class="cartao" style="margin-top: var(--espaco-5);">
           <h2 style="font-size: var(--texto-lg); margin-bottom: var(--espaco-2);">Sair da conta</h2>
-          <a href="index.html" class="btn btn-secundario acao-perigo" style="border-color: #C62828; color: #C62828;"><span class="icone">logout</span> Sair</a>
+          <a href="login.html" id="botaoSairConta" class="btn btn-secundario btn-contorno-perigo"><span class="icone">logout</span> Sair</a>
+          <p class="texto-ajuda" style="margin-top:var(--espaco-3)"><span class="icone">support_agent</span><span>Precisa de ajuda com a sua conta? <a href="suporte.html">Fale com o suporte</a>.</span></p>
         </div>
       </div>
     </section>
@@ -93,6 +92,7 @@
   <script src="scripts/config.js"></script>
   <script src="scripts/utilitarios.js"></script>
   <script src="scripts/dados.js"></script>
+  <script src="scripts/ui.js"></script>
   <script src="scripts/navegacao.js"></script>
   <script src="scripts/app.js"></script>
 

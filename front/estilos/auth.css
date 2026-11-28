@@ -528,3 +528,180 @@
   font-size: var(--texto-xs);
   color: var(--texto-secundario);
 }
+
+/* ======================================================================
+   CADASTRO DO PROFISSIONAL — REDESENHO (etapas, categorias, serviços,
+   tela de sucesso). Reaproveita os nomes de classe anteriores.
+   ====================================================================== */
+
+/* ---- Stepper numerado + barra de progresso ---- */
+
+.stepper { counter-reset: etapa; margin-bottom: var(--espaco-3); }
+.stepper-item { counter-increment: etapa; }
+.stepper-item::before {
+  content: counter(etapa);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--texto-xs);
+  font-weight: var(--peso-bold);
+  color: var(--texto-secundario);
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+.stepper-item.concluida::before { content: "✓"; color: var(--branco); }
+.stepper-item.ativa::before { color: var(--branco); transform: scale(1.12); box-shadow: 0 0 0 4px rgba(245, 124, 0, 0.18); }
+
+.barra-progresso { height: 6px; border-radius: var(--raio-pill); background-color: var(--borda-clara); overflow: hidden; margin-bottom: var(--espaco-5); }
+.barra-progresso > span { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--gradiente-cta); transition: width 0.35s ease; }
+.auth-cartao.concluido .stepper,
+.auth-cartao.concluido .barra-progresso,
+.auth-cartao.concluido > .btn-texto { display: none; }
+
+.etapa-contagem { font-size: var(--texto-xs); font-weight: var(--peso-semibold); color: var(--laranja-hover); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: var(--espaco-1); }
+
+@media screen and (max-width: 599px) {
+  .stepper-item:not(.ativa) { font-size: 0; }
+  .stepper-item:not(.ativa)::before { font-size: var(--texto-xs); }
+}
+
+/* ---- Categorias (seleção múltipla) ---- */
+
+.grade-selecao-categoria { grid-template-columns: repeat(3, 1fr); }
+.categoria-selecionavel { position: relative; cursor: pointer; }
+.categoria-selecionavel:hover { border-color: var(--borda-clara); }
+.categoria-selecionavel .icone { flex-shrink: 0; }
+.categoria-selecionavel.selecionada { box-shadow: var(--sombra-sm); }
+
+.categoria-marca {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background-color: var(--laranja-cta);
+  color: var(--branco);
+  font-family: 'Material Symbols Outlined';
+  font-size: 16px;
+  line-height: 1;
+  overflow: hidden;
+  transform: scale(0);
+  transition: transform 0.15s ease;
+}
+.categoria-selecionavel.selecionada .categoria-marca { transform: scale(1); }
+
+.categoria-outra { border-style: dashed; border-color: #B8C6DA; background-color: var(--branco); }
+.categoria-outra .icone { background: var(--azul-suave); color: var(--azul-principal); }
+.categoria-outra.selecionada { border-style: solid; }
+
+.bloco-outro { padding: var(--espaco-4); margin-bottom: var(--espaco-4); border-radius: var(--raio-md); background-color: var(--azul-suave); }
+.bloco-outro[hidden] { display: none; }
+
+.linha-adicionar { display: flex; gap: var(--espaco-2); align-items: stretch; }
+.linha-adicionar[hidden] { display: none; }
+.linha-adicionar .campo { flex: 1; min-width: 0; background-color: var(--branco); }
+.linha-adicionar .btn { height: 48px; flex-shrink: 0; }
+.bloco-outro .servicos-selecionados-resumo { margin: var(--espaco-3) 0 0; }
+
+.contador-selecao { margin: var(--espaco-2) 0 var(--espaco-1); font-size: var(--texto-sm); color: var(--texto-secundario); }
+
+/* ---- Serviços por categoria ---- */
+
+.grupos-servicos { display: flex; flex-direction: column; gap: var(--espaco-3); margin-bottom: var(--espaco-4); }
+
+.grupo-servicos { padding: var(--espaco-4); border: 1px solid var(--borda-clara); border-radius: var(--raio-md); background-color: var(--branco); }
+.grupo-servicos-topo { display: flex; align-items: center; gap: var(--espaco-3); margin-bottom: var(--espaco-3); }
+.grupo-servicos-topo h3 { flex: 1; min-width: 0; font-size: var(--texto-md); overflow-wrap: anywhere; }
+.grupo-icone {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--grad-categoria, var(--gradiente-marca));
+  color: var(--branco);
+  font-size: 20px;
+}
+.grupo-contagem { flex-shrink: 0; padding: 2px var(--espaco-3); border-radius: var(--raio-pill); background-color: #E3F5E8; color: #1B7A3C; font-size: var(--texto-xs); font-weight: var(--peso-semibold); }
+.grupo-contagem.vazio { background-color: var(--cinza-claro); color: var(--texto-secundario); }
+.grupo-remover { flex-shrink: 0; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: transparent; color: var(--texto-secundario); }
+.grupo-remover:hover { background-color: #FBE4E4; color: #C62828; }
+.grupo-remover .icone { font-size: 20px; }
+
+.grupo-servicos .lista-servicos-selecao { margin-bottom: 0; }
+.servico-checkbox { cursor: pointer; transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease; }
+.servico-checkbox:hover { border-color: var(--azul-principal); transform: translateY(-1px); }
+.servico-checkbox.selecionado { font-weight: var(--peso-semibold); }
+.servico-marca { font-family: 'Material Symbols Outlined'; font-size: 16px; line-height: 1; color: var(--laranja-hover); overflow: hidden; width: 1em; }
+.servico-outro { border-style: dashed; color: var(--azul-escuro); background-color: var(--cinza-claro); }
+.servico-outro .icone { font-size: 18px; width: 1.1em; }
+.linha-outro { margin-top: var(--espaco-3); }
+.chip-personalizado { background-color: var(--laranja-suave); color: var(--laranja-hover); border-color: rgba(245, 124, 0, 0.3); }
+.chip-removivel button { cursor: pointer; padding: 2px; border-radius: 50%; }
+.chip-removivel button:hover { background-color: rgba(0, 0, 0, 0.08); }
+
+.painel-selecionados { padding: var(--espaco-4); margin-bottom: var(--espaco-3); border-radius: var(--raio-md); background-color: var(--cinza-claro); border: 1px solid var(--borda-clara); }
+.painel-selecionados-topo { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--espaco-2); }
+.painel-selecionados h2 { font-size: var(--texto-md); }
+.contador-pill { min-width: 28px; padding: 2px var(--espaco-2); text-align: center; border-radius: var(--raio-pill); background: var(--gradiente-cta); color: var(--branco); font-size: var(--texto-sm); font-weight: var(--peso-bold); }
+.resumo-vazio { font-size: var(--texto-sm); color: var(--texto-secundario); }
+.resumo-grupo + .resumo-grupo { margin-top: var(--espaco-3); }
+.resumo-grupo > strong { display: flex; align-items: center; gap: var(--espaco-1); margin-bottom: var(--espaco-1); font-size: var(--texto-xs); color: var(--texto-secundario); text-transform: uppercase; letter-spacing: 0.03em; }
+.resumo-grupo > strong .icone { font-size: 16px; width: 1.1em; }
+.resumo-grupo .servicos-selecionados-resumo { margin-bottom: 0; }
+
+@media screen and (max-width: 599px) {
+  .linha-adicionar { flex-direction: column; }
+  .linha-adicionar .btn { height: 44px; }
+  .grupo-servicos-topo { flex-wrap: wrap; }
+}
+
+/* ---- Tela de sucesso ---- */
+
+.tela-sucesso { text-align: center; padding: var(--espaco-3) 0 var(--espaco-2); }
+.sucesso-selo {
+  width: 96px;
+  height: 96px;
+  margin: 0 auto var(--espaco-4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #2E9D5C, #1B7A3C);
+  color: var(--branco);
+  font-size: 56px;
+  box-shadow: 0 0 0 10px rgba(46, 157, 92, 0.15), var(--sombra-md);
+  animation: selo-entrada 0.6s cubic-bezier(0.2, 1.2, 0.3, 1) both;
+}
+.sucesso-selo .icone { font-size: 56px; }
+@keyframes selo-entrada { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+.tela-sucesso h1:focus { outline: none; }
+.tela-sucesso > .subtitulo { max-width: 460px; margin: var(--espaco-1) auto var(--espaco-5); }
+
+.sucesso-resumo { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--espaco-3); margin-bottom: var(--espaco-5); text-align: left; }
+.sucesso-resumo-item { display: flex; align-items: center; gap: var(--espaco-3); padding: var(--espaco-3); border-radius: var(--raio-md); background-color: var(--cinza-claro); min-width: 0; }
+.sucesso-resumo-item > .icone { flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%; background: var(--azul-suave); color: var(--azul-principal); font-size: 20px; }
+.sucesso-resumo-item div { min-width: 0; display: flex; flex-direction: column; }
+.sucesso-resumo-item span { font-size: var(--texto-xs); color: var(--texto-secundario); }
+.sucesso-resumo-item strong { font-size: var(--texto-sm); overflow-wrap: anywhere; }
+
+.guia-perfil { text-align: left; padding: var(--espaco-4); margin-bottom: var(--espaco-5); border-radius: var(--raio-md); border: 1px solid var(--borda-clara); }
+.guia-perfil h2 { font-size: var(--texto-md); margin-bottom: var(--espaco-3); }
+.guia-perfil-lista { display: flex; flex-direction: column; gap: var(--espaco-3); }
+.guia-passo { display: flex; gap: var(--espaco-3); align-items: flex-start; }
+.guia-passo div { display: flex; flex-direction: column; }
+.guia-passo strong { font-size: var(--texto-sm); }
+.guia-passo span:not(.guia-numero) { font-size: var(--texto-xs); color: var(--texto-secundario); }
+.guia-numero { flex-shrink: 0; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background-color: var(--azul-suave); color: var(--azul-escuro); font-size: var(--texto-sm); font-weight: var(--peso-bold); }
+.guia-passo-destaque .guia-numero { background: var(--gradiente-cta); color: var(--branco); }
+
+.sucesso-acoes { display: flex; justify-content: center; gap: var(--espaco-3); flex-wrap: wrap; }
+.sucesso-nota { margin-top: var(--espaco-3); font-size: var(--texto-xs); color: var(--texto-secundario); }
+
+@media screen and (max-width: 599px) {
+  .sucesso-resumo { grid-template-columns: 1fr; }
+  .sucesso-acoes .btn { width: 100%; }
+}

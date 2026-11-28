@@ -1,14 +1,79 @@
 <!DOCTYPE html>
-<html lang="pt-br"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Administração — Reparaê</title><link rel="stylesheet" href="estilos/tokens.css"><link rel="stylesheet" href="estilos/base.css"><link rel="stylesheet" href="estilos/componentes.css">
-<style>main{max-width:1050px;margin:2rem auto;padding:0 1rem}.painel{padding:1rem;border:1px solid #d8dfe8;border-radius:12px;margin:1rem 0}input,select,textarea{padding:.65rem;margin:.25rem;max-width:100%;border:1px solid #c5ced9;border-radius:6px}button{margin:.25rem;padding:.6rem;border:0;border-radius:6px;cursor:pointer}button.acao{background:#1976d2;color:white}.item{padding:.7rem;border-bottom:1px solid #ddd;display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}.item span{flex:1;min-width:210px}#estado{min-height:1.5em}</style>
-  <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#1976D2">
-  <link rel="apple-touch-icon" href="imagens/pwa-192.png">
-  <script src="scripts/pwa.js" defer></script>
-</head><body><main><h1>Reparaê — Administração</h1><p>Gerenciamento de usuários, categorias e serviços.</p><button id="sair">Sair</button><p id="estado" role="status"></p>
-<section class="painel"><h2>Usuários</h2><p>Cadastre clientes e profissionais pelo formulário público. Aqui você pode consultar, editar e excluir contas.</p><form id="novoUsuario"><input name="nome" placeholder="Nome completo" minlength="2" required><input name="email" type="email" placeholder="E-mail" required><input name="senha" type="password" minlength="8" placeholder="Senha inicial" required><select name="tipo"><option value="cliente">Cliente</option><option value="profissional">Profissional</option></select><input name="especialidade" placeholder="Especialidade (profissional)"><input name="telefone" placeholder="Telefone com 11 dígitos (profissional)"><button class="acao">Cadastrar usuário</button></form><div id="usuarios"></div></section>
-<section class="painel"><h2>Categorias</h2><form id="novaCategoria"><input name="nome" placeholder="Nome da categoria" minlength="2" required><button class="acao">Adicionar categoria</button></form><div id="categorias"></div></section>
-<section class="painel"><h2>Serviços</h2><form id="novoServico"><input name="nome" placeholder="Nome do serviço" minlength="2" required><input name="preco" type="number" min="0" step="0.01" placeholder="Preço" required><select name="categoria_id" id="categoriaServico" required></select><input name="descricao" placeholder="Descrição (opcional)"><button class="acao">Adicionar serviço</button></form><div id="servicos"></div></section>
-<p><a href="busca.html">Ver pesquisa pública de profissionais</a></p></main>
-<script src="scripts/config.js"></script><script src="scripts/admin.js"></script></body></html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Administração — Reparaê</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="estilos/tokens.css">
+  <link rel="stylesheet" href="estilos/base.css">
+  <link rel="stylesheet" href="estilos/componentes.css">
+  <link rel="stylesheet" href="estilos/admin.css">
+</head>
+<body class="adm">
+  <!-- Área administrativa: visual próprio (escuro) para não ser confundida com as áreas de cliente/profissional.
+       A autorização REAL é do backend; admin.js apenas redireciona quem não tem sessão de admin. -->
+  <header class="adm-topo">
+    <div class="adm-topo-conteudo">
+      <a class="adm-marca" href="admin.html"><span class="icone">admin_panel_settings</span>Repara<span>ê</span><em>Administração</em></a>
+      <nav class="adm-nav" aria-label="Seções administrativas">
+        <a href="#secUsuarios"><span class="icone">group</span>Usuários</a>
+        <a href="#secCategorias"><span class="icone">category</span>Categorias</a>
+        <a href="#secServicos"><span class="icone">handyman</span>Serviços</a>
+      </nav>
+      <button id="sair" type="button" class="adm-btn adm-btn-sair"><span class="icone">logout</span><span>Sair</span></button>
+    </div>
+  </header>
+
+  <main class="adm-conteudo">
+    <div class="adm-titulo">
+      <h1>Painel administrativo</h1>
+      <p>Gerenciamento de usuários, categorias e serviços da plataforma.</p>
+    </div>
+    <p id="estado" class="adm-estado" role="status" aria-live="polite"></p>
+
+    <section class="adm-card" id="secUsuarios">
+      <header class="adm-card-topo"><span class="icone">group</span><div><h2>Usuários</h2><p>Consulte, edite e exclua contas. Clientes e profissionais também se cadastram pelo formulário público.</p></div></header>
+      <form id="novoUsuario" class="adm-form">
+        <input name="nome" placeholder="Nome completo" minlength="2" required>
+        <input name="email" type="email" placeholder="E-mail" required>
+        <input name="senha" type="password" minlength="8" placeholder="Senha inicial" required>
+        <select name="tipo"><option value="cliente">Cliente</option><option value="profissional">Profissional</option></select>
+        <input name="especialidade" placeholder="Especialidade (profissional)">
+        <input name="telefone" placeholder="Telefone com 11 dígitos (profissional)">
+        <button class="adm-btn adm-btn-primario">Cadastrar usuário</button>
+      </form>
+      <div id="usuarios" class="adm-lista"></div>
+    </section>
+
+    <section class="adm-card" id="secCategorias">
+      <header class="adm-card-topo"><span class="icone">category</span><div><h2>Categorias</h2><p>Agrupam os serviços oferecidos na plataforma.</p></div></header>
+      <form id="novaCategoria" class="adm-form">
+        <input name="nome" placeholder="Nome da categoria" minlength="2" required>
+        <button class="adm-btn adm-btn-primario">Adicionar categoria</button>
+      </form>
+      <div id="categorias" class="adm-lista"></div>
+    </section>
+
+    <section class="adm-card" id="secServicos">
+      <header class="adm-card-topo"><span class="icone">handyman</span><div><h2>Serviços</h2><p>Catálogo de serviços que os profissionais podem oferecer.</p></div></header>
+      <form id="novoServico" class="adm-form">
+        <input name="nome" placeholder="Nome do serviço" minlength="2" required>
+        <input name="preco" type="number" min="0" step="0.01" placeholder="Preço" required>
+        <select name="categoria_id" id="categoriaServico" required></select>
+        <input name="descricao" placeholder="Descrição (opcional)">
+        <button class="adm-btn adm-btn-primario">Adicionar serviço</button>
+      </form>
+      <div id="servicos" class="adm-lista"></div>
+    </section>
+
+    <p class="adm-rodape"><a href="busca.html">Ver pesquisa pública de profissionais</a></p>
+  </main>
+
+  <script src="scripts/config.js"></script>
+  <script src="scripts/admin.js"></script>
+</body>
+</html>
