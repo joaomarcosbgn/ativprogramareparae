@@ -33,7 +33,7 @@ O front-end contém o widget Chatbase. A rota de identificação `/chatbase-toke
 - `python -m compileall -q API` verifica sintaxe Python; `node --check front/scripts/app.js` verifica sintaxe JS (repita para os outros scripts).
 - `python API/verificar_integridade.py` verifica o banco local sem alterá-lo.
 - A validação HTTP de ponta a ponta requer instalar dependências, executar a API e cadastrar contas de teste. Testes de múltiplos profissionais e paginação exigem dados suficientes.
-- Serviços de mensagens e pagamentos presentes no front-end podem ser protótipos; não trate como integrações de pagamento ou chat transacional sem validação específica.
+- O módulo Pix possui integração com Mercado Pago no back-end. A confirmação de pagamento real e o funcionamento de mensagens exigem validação específica.
 
 ## Organização
 
@@ -43,7 +43,7 @@ O front-end contém o widget Chatbase. A rota de identificação `/chatbase-toke
 
 ## Atualização do catálogo e testes — 21/11/2026
 
-A cópia de demonstração inclui cinco categorias, quinze serviços e trinta contas fictícias de profissionais, dois para cada serviço. Veja `RELATORIO_FINAL_REVISAO_2026-11-21.md` para resultados, limitações e procedimentos. O DER lógico atualizado está em `BancodeDados/DER_ATUALIZADO_2026-11-21.md`.
+A cópia de demonstração inclui cinco categorias, quinze serviços e trinta contas fictícias de profissionais, dois para cada serviço. Veja `RELATORIO_FINAL_REVISAO_2026-11-21.md` para resultados, limitações e procedimentos. O DER lógico atualizado está em `DER.md`.
 
 Para validar o banco: `cd API && python testar_catalogo.py`.
 Para executar testes HTTP com as bibliotecas reais: `pip install -r requirements.txt -r requirements-test.txt` e `python testar_api_integrada.py` (cria contas fictícias em banco temporário, sem credenciais externas).
@@ -57,3 +57,23 @@ Para executar testes HTTP com as bibliotecas reais: `pip install -r requirements
 - PostgreSQL: Neon, `DATABASE_URL` e `REPARAE_SECRET_KEY` somente no ambiente do servidor; configure `REPARAE_ENV=production`.
 - Após backup do Neon, configure `DATABASE_URL` em terminal privado e execute `python importar_catalogo.py --origem CAMINHO_DO_SQLITE` para prévia. Só após revisar, repita com `--aplicar`. Não importa solicitações, contas reais ou senhas antigas. Contas fictícias novas recebem senhas aleatórias não divulgadas.
 - Publique API antes do front-end, pois o seletor de serviços depende de `GET /profissionais/{id}/servicos`.
+
+## Atualização — 30/11/2026
+
+### Pagamentos Pix
+- `API/pagamentos_rotas.py` e `API/mercadopago_pix.py` integram a cobrança ao Mercado Pago.
+- `POST /pagamentos/pix`, `GET /pagamentos/solicitacao/{solicitacao_id}`, `GET /pagamentos` e `POST /webhooks/mercadopago` são as rotas do módulo.
+- A tabela `pagamentos` guarda valor em centavos, estado, QR Code, identificação externa e datas. A solicitação é única por registro de pagamento.
+- Configure no ambiente do servidor `MERCADOPAGO_ACCESS_TOKEN` e `MERCADOPAGO_WEBHOOK_SECRET`; opcionalmente `MERCADOPAGO_NOTIFICATION_URL` e `PIX_EXPIRACAO_MINUTOS`. Não publique credenciais. O arquivo `.env` não é carregado automaticamente.
+- O catálogo foi ampliado para oferecer serviços relacionados às especialidades; a contagem atual em produção não foi auditada nesta documentação.
+
+### PWA e Amazon Appstore
+- `front/manifest.json`: identidade, ícones 192 e 512 px, idioma pt-BR, modo standalone e página inicial `./index.html`.
+- `front/sw.js`: cache de recursos estáticos e fallback `offline.html`; requisições autenticadas e externas não são armazenadas pelo mecanismo descrito.
+- A instalação pelo navegador foi demonstrada. O PWABuilder reconheceu o manifesto, mas apresentou aviso sobre detecção do service worker; confirmar sua ativação em DevTools > Application > Service Workers.
+- O pacote Android foi gerado pelo PWABuilder e enviado ao console Amazon Developer para Fire OS. A configuração aparece completa, com 12 modelos de tablets selecionados. No último registro, a versão estava **Não enviado** para revisão. Não há confirmação de aprovação, publicação ou execução em tablet Fire.
+
+### Segurança e evidências
+- Execute `semgrep scan --config p/owasp-top-ten --metrics=off .` na raiz do repositório. A execução anterior à integração Pix registrou zero achados após remoção do workflow GitHub Pages; repetir na versão atual. Zero achados não garante ausência de vulnerabilidades.
+- O DER desta entrega representa os oito modelos SQLAlchemy da cópia de 30/11/2026; não foi feita conexão ao Neon para comparar o schema implantado.
+- Arquivos de referência: `DER.md`, `DER.png` e `DER.svg`.
