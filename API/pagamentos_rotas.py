@@ -56,7 +56,7 @@ def _expiracao_mp(d: datetime) -> str:
 
 
 def _notification_url() -> str:
-    return os.getenv("MERCADOPAGO_NOTIFICATION_URL", "").strip() or "https://reparae-api.onrender.com/webhooks/mercadopago"
+    return os.getenv("MERCADOPAGO_NOTIFICATION_URL", "").strip() or "https://ativprogramareparae.onrender.com/webhooks/mercadopago"
 
 
 def _referencia(pag) -> str:

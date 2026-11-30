@@ -53,7 +53,7 @@ Para executar testes HTTP com as bibliotecas reais: `pip install -r requirements
 ## Produção e recuperação do catálogo
 
 - Front: https://reparae.vercel.app (Vercel, raiz `front`).
-- API: https://reparae-api.onrender.com/docs (Render, raiz `API`, comando `uvicorn main:app --host 0.0.0.0 --port $PORT`).
+- API: https://ativprogramareparae.onrender.com/docs (Render, raiz `API`, comando `uvicorn main:app --host 0.0.0.0 --port $PORT`).
 - PostgreSQL: Neon, `DATABASE_URL` e `REPARAE_SECRET_KEY` somente no ambiente do servidor; configure `REPARAE_ENV=production`.
 - Após backup do Neon, configure `DATABASE_URL` em terminal privado e execute `python importar_catalogo.py --origem CAMINHO_DO_SQLITE` para prévia. Só após revisar, repita com `--aplicar`. Não importa solicitações, contas reais ou senhas antigas. Contas fictícias novas recebem senhas aleatórias não divulgadas.
 - Publique API antes do front-end, pois o seletor de serviços depende de `GET /profissionais/{id}/servicos`.
