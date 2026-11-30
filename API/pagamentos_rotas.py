@@ -369,6 +369,7 @@ def criar_router(obter_usuario_atual) -> APIRouter:
             })
         return resultado
 
+    @router.post("/webhook", include_in_schema=False)
     @router.post("/webhooks/mercadopago")
     def webhook_mercadopago(request: Request, db: Session = Depends(get_db)):
         segredo = os.getenv("MERCADOPAGO_WEBHOOK_SECRET", "").strip()
@@ -390,8 +391,9 @@ def criar_router(obter_usuario_atual) -> APIRouter:
                 return {"ok": True}  # id desconhecido (ex.: simulação do painel)
             raise HTTPException(503, "Falha ao validar com o Mercado Pago.")  # MP reenvia
         ref = str(dados.get("external_reference") or "")
-        if ref.startswith("reparae-pag-") and ref[12:].isdigit():
-            pag = db.get(models.Pagamento, int(ref[12:]))
+        prefixo = "reparae-pag-"
+        if ref.startswith(prefixo) and ref[len(prefixo):].isdigit():
+            pag = db.get(models.Pagamento, int(ref[len(prefixo):]))
             if pag:
                 aplicar_dados_mp(db, pag, dados)
         return {"ok": True}

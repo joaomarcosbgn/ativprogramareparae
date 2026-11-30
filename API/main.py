@@ -1,3 +1,9 @@
+from pathlib import Path
+from dotenv import load_dotenv
+
+# Ambiente do Render tem prioridade; .env serve apenas como fallback local.
+load_dotenv(Path(__file__).resolve().parent / ".env", override=False)
+
 
 from fastapi import FastAPI, Depends, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -114,6 +120,12 @@ app.include_router(pagamentos_rotas.criar_router(obter_usuario_atual))
 # ============================================================
 # ROTA INICIAL
 # ============================================================
+
+@app.get("/health/pix")
+def health_pix():
+    return {"pix_configurado": bool(os.getenv("MERCADOPAGO_ACCESS_TOKEN", "").strip()),
+            "webhook_configurado": bool(os.getenv("MERCADOPAGO_WEBHOOK_SECRET", "").strip())}
+
 
 @app.get("/")
 def raiz():
