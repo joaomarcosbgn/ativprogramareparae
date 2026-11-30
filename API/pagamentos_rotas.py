@@ -16,7 +16,7 @@ from database import get_db
 
 log = logging.getLogger("reparae.pagamentos")
 
-SOLICITACAO_PAGAVEL = ("Pendente", "Aceita", "Concluída")
+SOLICITACAO_PAGAVEL = ("Aceita", "Concluída")  # só após o profissional aceitar
 INTERVALO_CONSULTA_S = 4
 
 
@@ -28,6 +28,7 @@ class PagamentoOut(BaseModel):
     id: int
     solicitacao_id: int
     servico: str
+    profissional: str = ""
     valor: float
     status: str
     qr_code: str | None = None
@@ -65,11 +66,14 @@ def _referencia(pag) -> str:
 def _saida(db: Session, pag) -> PagamentoOut:
     sol = db.get(models.Solicitacao, pag.solicitacao_id)
     servico = db.get(models.Servico, sol.servico_id)
+    prof = db.get(models.Profissional, sol.profissional_id)
+    dono = db.get(models.Usuario, prof.usuario_id) if prof else None
     mostrar_qr = pag.status == "pendente"
     return PagamentoOut(
         id=pag.id,
         solicitacao_id=pag.solicitacao_id,
         servico=servico.nome,
+        profissional=dono.nome if dono else "",
         valor=pag.valor_centavos / 100,
         status=pag.status,
         qr_code=pag.qr_code if mostrar_qr else None,
@@ -78,6 +82,18 @@ def _saida(db: Session, pag) -> PagamentoOut:
         criado_em=pag.criado_em,
         pago_em=pag.pago_em,
     )
+
+
+def anexar_status_pagamento(db: Session, itens) -> None:
+    """Preenche `pagamento_status` (status interno do Pix) em solicitações a serem serializadas."""
+    itens = [itens] if isinstance(itens, models.Solicitacao) else list(itens)
+    if not itens:
+        return
+    ids = [i.id for i in itens]
+    mapa = dict(db.query(models.Pagamento.solicitacao_id, models.Pagamento.status)
+                .filter(models.Pagamento.solicitacao_id.in_(ids)).all())
+    for i in itens:
+        i.pagamento_status = mapa.get(i.id)
 
 
 # ---------------------------------------------------------------------------

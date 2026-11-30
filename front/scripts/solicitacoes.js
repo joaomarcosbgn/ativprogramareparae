@@ -33,6 +33,20 @@ function acoesDaSolicitacao(perfil, status) {
   return [];
 }
 
+/** Cliente pode pagar depois que o profissional aceitou e enquanto não houver Pix pago. */
+function podePagarSolicitacao(perfil, item) {
+  const chave = infoStatusSolicitacao(item.status).chave;
+  return perfil === "cliente" && (chave === "aceita" || chave === "concluida") && item.pagamento_status !== "pago";
+}
+
+function htmlBotaoPagar(item) {
+  return `<a class="btn btn-primario btn-pequeno" href="pagamento.html?id=${encodeURIComponent(item.id)}"><span class="icone">qr_code_2</span>Pagar serviço</a>`;
+}
+
+function htmlSeloPago(item) {
+  return item.pagamento_status === "pago" ? '<span class="badge-pago-solicitacao"><span class="icone">check_circle</span>Pago</span>' : "";
+}
+
 function htmlBotoesAcao(acoes, extra) {
   return acoes.map(function (a) {
     return `<button type="button" class="btn ${a.classe} btn-pequeno${a.perigo ? " btn-contorno-perigo" : ""}" data-novo-status="${escaparHtml(a.novo)}" data-sol-id="${escaparHtml(extra)}"><span class="icone">${a.icone}</span>${escaparHtml(a.rotulo)}</button>`;
@@ -112,7 +126,7 @@ function cartaoSolicitacao(item, opcoes) {
   return `<article class="sol-card sol-${info.chave}${o.compacto ? " sol-compacto" : ""}" data-sol="${escaparHtml(item.id)}">
     <div class="sol-topo">
       <span class="sol-direcao ${enviada ? "enviada" : "recebida"}"><span class="icone">${enviada ? "north_east" : "south_west"}</span>${enviada ? "Enviada por você" : "Recebida"}</span>
-      ${htmlStatusSolicitacao(item.status)}
+      <span>${htmlSeloPago(item)} ${htmlStatusSolicitacao(item.status)}</span>
     </div>
     <h3 class="sol-servico"><span class="icone">${visualCategoria(item.servico_nome || "").icone}</span><span ${item.servico_nome ? "" : `data-servico-id="${escaparHtml(item.servico_id)}"`}>${escaparHtml(nomeServico)}</span></h3>
     <div class="sol-pessoa">${pessoa}</div>
@@ -120,6 +134,7 @@ function cartaoSolicitacao(item, opcoes) {
     <div class="sol-acoes">
       <a class="btn btn-secundario btn-pequeno" href="solicitacao-detalhe.html?id=${encodeURIComponent(item.id)}">Ver detalhes<span class="icone">chevron_right</span></a>
       ${htmlBotoesAcao(acoes, item.id)}
+      ${!o.compacto && podePagarSolicitacao(perfil, item) ? htmlBotaoPagar(item) : ""}
       ${podeAvaliar ? `<a class="btn btn-primario btn-pequeno" href="solicitacao-detalhe.html?id=${encodeURIComponent(item.id)}#avaliar"><span class="icone">star</span>Avaliar</a>` : ""}
     </div>
   </article>`;
@@ -243,7 +258,7 @@ function htmlLinhaDoTempo(status) {
 const TEXTO_STATUS_DETALHE = {
   cliente: {
     pendente: "Aguardando o profissional responder ao seu pedido.",
-    aceita: "O profissional aceitou. Combinem os detalhes do serviço.",
+    aceita: "O profissional aceitou. Pague o serviço via Pix e combinem os detalhes.",
     recusada: "O profissional não pôde atender este pedido. Você pode buscar outro profissional.",
     concluida: "Serviço concluído. Conte como foi a sua experiência!",
     cancelada: "Você cancelou este pedido.",
@@ -290,7 +305,7 @@ async function configurarSolicitacaoDetalhe() {
         <div class="detalhe-cabecalho-topo">
           <div><span class="sol-direcao ${enviada ? "enviada" : "recebida"}"><span class="icone">${enviada ? "north_east" : "south_west"}</span>${enviada ? "Enviada por você" : "Recebida de um cliente"}</span>
           <h1>Solicitação #${escaparHtml(item.id)}</h1></div>
-          ${htmlStatusSolicitacao(item.status)}
+          <span>${htmlSeloPago(item)} ${htmlStatusSolicitacao(item.status)}</span>
         </div>
         <p class="detalhe-status-texto">${escaparHtml(textoStatus)}</p>
         ${htmlLinhaDoTempo(item.status)}
@@ -305,6 +320,7 @@ async function configurarSolicitacaoDetalhe() {
         <section class="cartao"><h2>${enviada ? "Profissional" : "Cliente"}</h2>${contraparte}</section>
       </div>
 
+      ${podePagarSolicitacao(perfil, item) ? `<section class="cartao detalhe-acoes"><h2>Pagamento</h2><p class="texto-ajuda">Pague com Pix de forma segura. A confirmação é automática.</p><div class="sol-acoes">${htmlBotaoPagar(item)}</div></section>` : ""}
       ${acoes.length ? `<section class="cartao detalhe-acoes"><h2>O que você pode fazer</h2><div class="sol-acoes" id="acoesSolicitacao">${htmlBotoesAcao(acoes, item.id)}</div></section>` : ""}
       <p id="erroAtualizacaoSolicitacao" role="alert" class="erro-campo"></p>
       <div id="blocoAvaliacao"></div>`;

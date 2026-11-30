@@ -6,9 +6,8 @@
 // Depende de: config.js, utilitarios.js, dados.js.
 //
 // COMO FUNCIONA HOJE:
-//  - Esta tela é SOMENTE CONSULTA. Não existe gateway de pagamento nem
-//    endpoint de pagamentos no backend ainda; por isso não há botão
-//    "Pagar" — ele seria um botão que finge funcionar.
+//  - Esta tela lista pagamentos Pix (Mercado Pago). O pagamento em si é feito
+//    em pagamento.html (botão "Pagar serviço" na solicitação aceita).
 //  - A página tenta GET /pagamentos. Se o servidor não responder como
 //    esperado, entra em MODO DEMONSTRAÇÃO com valores fictícios e um aviso
 //    fixo na tela. Contrato em INTEGRACAO-BACKEND.md.
@@ -108,6 +107,7 @@ function renderizarListaPagamentos() {
           <strong class="pagamento-valor">${formatarMoeda(p.valor)}</strong>
           <span class="data">${formatarData(p.data)}</span>
           <span class="status-badge ${CLASSE_STATUS_PAGAMENTO[status]}">${r[status]}</span>
+          ${status === "pendente" && pagamentosPagina.tipo === "cliente" && pagamentosPagina.modo === "api" ? `<a class="btn btn-primario btn-pequeno" href="pagamento.html?id=${encodeURIComponent(p.solicitacao_id)}">Pagar</a>` : ""}
         </div>
       </div>
     `;

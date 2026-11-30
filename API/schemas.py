@@ -295,3 +295,4 @@ class SolicitacaoOut(BaseModel):
     servico_id: int
     status: str
     data: str
+    pagamento_status: str | None = None

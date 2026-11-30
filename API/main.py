@@ -774,7 +774,9 @@ def listar_solicitacoes(
         )
     elif usuario.tipo != "admin":
         raise HTTPException(status_code=403, detail="Acesso negado.")
-    return consulta.order_by(models.Solicitacao.id.desc()).all()
+    itens = consulta.order_by(models.Solicitacao.id.desc()).all()
+    pagamentos_rotas.anexar_status_pagamento(db, itens)
+    return itens
 
 
 @app.get("/solicitacoes/{solicitacao_id}", response_model=schemas.SolicitacaoOut)
@@ -788,6 +790,7 @@ def buscar_solicitacao(
         raise HTTPException(status_code=404, detail="Solicitação não encontrada.")
     if not _solicitacao_permitida(item, usuario, db):
         raise HTTPException(status_code=403, detail="Acesso negado.")
+    pagamentos_rotas.anexar_status_pagamento(db, item)
     return item
 
 
@@ -827,6 +830,7 @@ def atualizar_status_solicitacao(
         except Exception:
             db.rollback()
     db.refresh(item)
+    pagamentos_rotas.anexar_status_pagamento(db, item)
     return item
 
 
