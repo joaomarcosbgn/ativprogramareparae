@@ -467,12 +467,22 @@ async function configurarContaCliente() {
     formulario.querySelector('button[type="submit"]').disabled = true;
     return;
   }
-  function preencher(dados) {
-    document.getElementById("contaClienteNome").value = dados.nome;
-    document.getElementById("contaClienteEmail").value = dados.email;
-    document.getElementById("contaNomeExibido").textContent = dados.nome;
-    document.getElementById("contaAvatar").textContent = iniciaisDoNome(dados.nome);
+
+  const avatar = document.getElementById("contaAvatar");
+  const fotoInput = document.getElementById("contaFotoArquivo");
+  const mensagemFoto = document.getElementById("mensagemFotoConta");
+  function aplicarFoto(url) {
+    avatar.style.backgroundImage = url ? `url("${String(url).replace(/["\\]/g, "")}")` : "";
+    avatar.classList.toggle("com-foto", Boolean(url));
+    avatar.textContent = url ? "" : iniciaisDoNome(usuario.nome);
   }
+  function preencher(dados) {
+    document.getElementById("contaClienteNome").value = dados.nome || "";
+    document.getElementById("contaClienteEmail").value = dados.email || "";
+    document.getElementById("contaNomeExibido").textContent = dados.nome || "";
+    aplicarFoto(dados.foto || dados.foto_perfil || null);
+  }
+
   try {
     const r = await fetch(`${API_BASE_URL}/usuarios/${usuario.id}`, { headers: { Authorization: `Bearer ${token}` } });
     if (!r.ok) throw new Error("Não foi possível consultar sua conta.");
@@ -483,42 +493,77 @@ async function configurarContaCliente() {
     mostrarMensagem(mensagem, "Erro ao carregar a conta. Verifique o login e a API.", "erro");
     return;
   }
+
   const sairConta = document.getElementById("botaoSairConta");
   if (sairConta) sairConta.addEventListener("click", function () { sessionStorage.removeItem("token"); sessionStorage.removeItem("usuario"); });
-  const excluir = document.getElementById("botaoExcluirConta");
-  if (excluir) excluir.addEventListener("click", async function () {
-    if (!window.confirm("Excluir sua conta permanentemente? Essa ação não pode ser desfeita.")) return;
+
+  if (fotoInput) fotoInput.addEventListener("change", async function () {
+    const arquivo = fotoInput.files && fotoInput.files[0];
+    if (!arquivo) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(arquivo.type) || arquivo.size > 5 * 1024 * 1024) {
+      mostrarMensagem(mensagemFoto, "Escolha uma imagem JPG, PNG ou WebP de até 5 MB.", "erro");
+      fotoInput.value = "";
+      return;
+    }
+    const label = document.querySelector('label[for="contaFotoArquivo"]');
+    if (label) label.textContent = "Enviando...";
     try {
-      const r = await fetch(`${API_BASE_URL}/usuarios/${usuario.id}`, {
-        method: "DELETE", headers: { Authorization: `Bearer ${token}` }
+      const formData = new FormData();
+      formData.append("foto", arquivo);
+      const resposta = await fetch(`${API_BASE_URL}/usuarios/${usuario.id}/foto`, {
+        method: "POST", headers: { Authorization: `Bearer ${token}` }, body: formData
       });
+      const dados = await resposta.json().catch(() => ({}));
+      if (!resposta.ok) throw new Error(typeof dados.detail === "string" ? dados.detail : "Não foi possível enviar a foto.");
+      const foto = dados.foto || dados.foto_perfil || dados.url;
+      if (!foto) throw new Error("O servidor não retornou a URL da foto enviada.");
+      usuario.foto = foto;
+      sessionStorage.setItem("usuario", JSON.stringify(usuario));
+      aplicarFoto(foto);
+      mostrarMensagem(mensagemFoto, "Foto de perfil atualizada!", "sucesso");
+    } catch (erro) { mostrarMensagem(mensagemFoto, erro.message, "erro"); }
+    finally { if (label) label.textContent = "Alterar foto"; fotoInput.value = ""; }
+  });
+
+  const modal = document.getElementById("modalExcluirConta");
+  const abrirExclusao = document.getElementById("botaoExcluirConta");
+  const cancelarExclusao = document.getElementById("cancelarExcluirConta");
+  const confirmarExclusao = document.getElementById("confirmarExcluirConta");
+  const erroExclusao = document.getElementById("erroExcluirConta");
+  function fecharModal() { if (modal) { modal.hidden = true; modal.style.display = "none"; } }
+  if (abrirExclusao && modal) abrirExclusao.addEventListener("click", function () {
+    erroExclusao.textContent = ""; modal.hidden = false; modal.style.display = "flex"; cancelarExclusao.focus();
+  });
+  if (cancelarExclusao) cancelarExclusao.addEventListener("click", fecharModal);
+  if (modal) modal.addEventListener("click", function (e) { if (e.target === modal) fecharModal(); });
+  if (confirmarExclusao) confirmarExclusao.addEventListener("click", async function () {
+    confirmarExclusao.disabled = true;
+    try {
+      const r = await fetch(`${API_BASE_URL}/usuarios/${usuario.id}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
       if (!r.ok) {
         const dados = await r.json().catch(() => ({}));
         throw new Error(typeof dados.detail === "string" ? dados.detail : "Não foi possível excluir a conta.");
       }
-      sessionStorage.removeItem("usuario");
-      sessionStorage.removeItem("token");
+      sessionStorage.removeItem("usuario"); sessionStorage.removeItem("token");
       location.href = "index.html";
-    } catch (erro) { mostrarMensagem(mensagem, erro.message, "erro"); }
+    } catch (erro) { erroExclusao.textContent = erro.message; }
+    finally { confirmarExclusao.disabled = false; }
   });
+
   const telefone = document.getElementById("contaClienteTelefone");
   if (telefone) { telefone.disabled = true; telefone.placeholder = "Telefone ainda não disponível no cadastro de clientes"; }
   formulario.addEventListener("submit", async function (evento) {
     evento.preventDefault();
-    const dados = {
-      nome: document.getElementById("contaClienteNome").value.trim(),
-      email: document.getElementById("contaClienteEmail").value.trim()
-    };
+    const dados = { nome: document.getElementById("contaClienteNome").value.trim(), email: document.getElementById("contaClienteEmail").value.trim() };
     const senha = document.getElementById("contaClienteNovaSenha").value;
     if (senha) dados.senha = senha;
     try {
       const r = await fetch(`${API_BASE_URL}/usuarios/${usuario.id}`, {
-        method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify(dados)
+        method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(dados)
       });
       const resultado = await r.json();
       if (!r.ok) throw new Error(typeof resultado.detail === "string" ? resultado.detail : "Dados inválidos.");
-      usuario = resultado;
+      usuario = { ...usuario, ...resultado };
       sessionStorage.setItem("usuario", JSON.stringify(usuario));
       preencher(usuario);
       document.getElementById("contaClienteNovaSenha").value = "";

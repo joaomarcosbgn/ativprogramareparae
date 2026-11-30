@@ -97,3 +97,15 @@ Enquanto `false`, a interface funciona só no navegador e **avisa na tela** que 
 
 ## Mocks
 - Todo dado fictício está em `scripts/mocks.js` (só carregado por Chat e Pagamentos). `dados.js` guarda apenas a taxonomia de categorias.
+
+
+## 5. Conta do cliente — requisitos para login e foto de perfil
+
+O pacote recebido contém somente o frontend. Para as alterações da conta funcionarem integralmente, o backend precisa implementar e manter estes contratos:
+
+- `POST /login` deve retornar JSON `{ "access_token": "...", "usuario": { "id": 1, "tipo": "cliente|profissional|admin", "nome": "...", "email": "..." } }` (ou usar `token` no lugar de `access_token`). O token deve ser um JWT/sessão real e as rotas protegidas devem validar `Authorization: Bearer <token>`. Não é seguro criar sessão apenas no navegador.
+- `GET /usuarios/{id}` deve exigir autenticação e autorização para que o usuário só consulte a própria conta (ou admin autorizado), e pode retornar `foto` como URL pública/servida pela API.
+- `POST /usuarios/{id}/foto` recebe `multipart/form-data` com campo `foto` (JPG/PNG/WebP, máximo 5 MB), valida tipo/tamanho no servidor, armazena o arquivo de forma persistente, associa a foto ao usuário e retorna `{ "foto": "https://..." }`. O backend deve validar que o usuário autenticado é o dono do ID.
+- `DELETE /usuarios/{id}` já é chamado pelo frontend; deve exigir autenticação/autorização e remover/anonomizar os dados relacionados conforme a política de retenção do projeto.
+
+**Importante:** o arquivo de integração fornecido anteriormente registra que o `POST /login` ainda não cria token/sessão. O código do backend e o esquema do banco não vieram no upload, então não foi possível implementar nem testar essas rotas no servidor. A interface não simula um login quando o token está ausente.
