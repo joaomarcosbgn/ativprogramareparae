@@ -38,6 +38,17 @@ class Testes(unittest.TestCase):
         with self.assertRaises(mp.MercadoPagoErro):
             mp.consultar_pagamento("1/../x")
 
+    def test_erro_http_diagnostico(self):
+        import io, json, os, urllib.error
+        from unittest.mock import patch
+        corpo = {"error": "bad_request", "message": "cliente@example.com", "cause": [{"code": 1234, "description": "dado privado"}]}
+        erro = urllib.error.HTTPError("https://api.mercadopago.com/v1/payments", 400, "Bad Request", {}, io.BytesIO(json.dumps(corpo).encode()))
+        with patch.dict(os.environ, {"MERCADOPAGO_ACCESS_TOKEN": "token-ficticio"}), patch.object(mp.urllib.request, "urlopen", side_effect=erro):
+            with self.assertRaises(mp.MercadoPagoErro) as ctx:
+                mp._requisitar("POST", "/v1/payments", {})
+        self.assertEqual(ctx.exception.status, 400)
+        self.assertEqual(str(ctx.exception), "HTTP 400; códigos MP: bad_request, 1234")
+
     def test_mapa_status(self):
         self.assertEqual(mp.MAPA_STATUS["approved"], "pago")
         self.assertEqual(mp.MAPA_STATUS["cancelled"], "expirado")

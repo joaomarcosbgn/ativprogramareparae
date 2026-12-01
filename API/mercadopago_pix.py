@@ -33,6 +33,25 @@ def centavos(preco) -> int:
     return int(valor)
 
 
+def _codigos_erro(erro):
+    """Extrai apenas códigos estruturados, nunca mensagens ou dados do pagador."""
+    try:
+        dados = json.loads(erro.read(65536))
+        if not isinstance(dados, dict):
+            return "sem código estruturado"
+        valores = [dados.get("error"), dados.get("code")]
+        causas = dados.get("cause") or []
+        if isinstance(causas, list):
+            valores.extend(c.get("code") for c in causas if isinstance(c, dict))
+        codigos = []
+        for valor in valores:
+            if isinstance(valor, (str, int)) and re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]{0,63}|[0-9]{1,6}", str(valor)):
+                codigos.append(str(valor))
+        return ", ".join(dict.fromkeys(codigos)) or "sem código estruturado"
+    except (ValueError, OSError, TypeError):
+        return "sem código estruturado"
+
+
 def _requisitar(metodo, caminho, corpo=None, idempotency_key=None):
     token = os.getenv("MERCADOPAGO_ACCESS_TOKEN", "").strip()
     if not token:
@@ -50,9 +69,10 @@ def _requisitar(metodo, caminho, corpo=None, idempotency_key=None):
             return json.loads(resp.read().decode("utf-8") or "{}")
     except urllib.error.HTTPError as erro:
         # Não registrar corpo remoto: pode conter dados pessoais.
-        raise MercadoPagoErro(f"HTTP {erro.code}", status=erro.code)
+        codigos = _codigos_erro(erro)
+        raise MercadoPagoErro(f"HTTP {erro.code}; códigos MP: {codigos}", status=erro.code) from None
     except (urllib.error.URLError, TimeoutError, OSError, ValueError) as erro:
-        raise MercadoPagoErro(f"Falha de comunicação: {erro}")
+        raise MercadoPagoErro(f"Falha de comunicação: {type(erro).__name__}") from None
 
 
 def criar_pix(*, idempotency_key, valor_centavos, descricao, email, nome,
