@@ -8,7 +8,6 @@ document.addEventListener("DOMContentLoaded", function () {
   configurarMenuMobile();
   configurarSugestoesDeBusca();
   configurarBuscaHero();
-  configurarLoginHero();
   renderizarAvaliacoes();
 });
 
@@ -70,56 +69,6 @@ function configurarBuscaHero() {
     const secaoCategorias = document.getElementById("categorias");
     if (secaoCategorias) {
       secaoCategorias.scrollIntoView({ behavior: "smooth" });
-    }
-  });
-}
-
-/* ---------------------------------------------------------------------- */
-/* Login embutido no hero                                                 */
-/* ---------------------------------------------------------------------- */
-
-function configurarLoginHero() {
-  const formulario = document.getElementById("formLoginHero");
-  const mensagem = document.getElementById("mensagemLoginHero");
-  if (!formulario) return;
-
-  formulario.addEventListener("submit", async function (evento) {
-    evento.preventDefault();
-
-    const email = document.getElementById("loginHeroEmail").value.trim();
-    const senha = document.getElementById("loginHeroSenha").value;
-
-    if (!validarEmail(email)) {
-      mostrarMensagem(mensagem, "Informe um e-mail válido.", "erro");
-      return;
-    }
-
-    const botaoEnviar = formulario.querySelector("button[type=submit]");
-    botaoEnviar.disabled = true;
-    mostrarMensagem(mensagem, "Entrando...", "sucesso");
-
-    try {
-      const resposta = await fetch(`${API_BASE_URL}/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email, senha: senha }),
-      });
-
-      const dados = await resposta.json().catch(function () {
-        return {};
-      });
-
-      if (resposta.ok) {
-        mostrarMensagem(mensagem, "Login realizado com sucesso!", "sucesso");
-        formulario.reset();
-      } else {
-        mostrarMensagem(mensagem, dados.detail || "E-mail ou senha inválidos.", "erro");
-      }
-    } catch (erro) {
-      mostrarMensagem(mensagem, "Não foi possível conectar com o servidor.", "erro");
-      console.error(erro);
-    } finally {
-      botaoEnviar.disabled = false;
     }
   });
 }

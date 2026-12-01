@@ -32,10 +32,15 @@
       <div class="container formulario-largura">
         <div class="cartao">
           <div class="faixa-usuario">
-            <span class="avatar" id="contaAvatar"></span>
+            <span class="avatar" id="contaAvatar" aria-label="Foto do perfil"></span>
             <div>
               <strong id="contaNomeExibido"></strong>
               <span class="sub">Cliente Reparaê</span>
+              <div class="acoes-foto-perfil" style="margin-top:10px;">
+                <label for="contaFotoArquivo" class="btn btn-secundario btn-pequeno">Alterar foto</label>
+                <input type="file" id="contaFotoArquivo" accept="image/jpeg,image/png,image/webp" hidden>
+                <span id="mensagemFotoConta" class="texto-ajuda" role="status"></span>
+              </div>
             </div>
           </div>
 
@@ -81,11 +86,26 @@
         <div class="cartao" style="margin-top: var(--espaco-5);">
           <h2 style="font-size: var(--texto-lg); margin-bottom: var(--espaco-2);">Sair da conta</h2>
           <a href="login.html" id="botaoSairConta" class="btn btn-secundario btn-contorno-perigo"><span class="icone">logout</span> Sair</a>
+          <hr style="margin:var(--espaco-4) 0; border:0; border-top:1px solid var(--cor-borda, #ddd);">
+          <h2 style="font-size:var(--texto-lg); margin-bottom:var(--espaco-2);">Zona de perigo</h2>
+          <button type="button" id="botaoExcluirConta" class="btn btn-secundario btn-contorno-perigo"><span class="icone">delete_forever</span> Excluir conta</button>
           <p class="texto-ajuda" style="margin-top:var(--espaco-3)"><span class="icone">support_agent</span><span>Precisa de ajuda com a sua conta? <a href="suporte.html">Fale com o suporte</a>.</span></p>
         </div>
       </div>
     </section>
   </main>
+
+  <div id="modalExcluirConta" class="modal-confirmacao" hidden role="dialog" aria-modal="true" aria-labelledby="tituloConfirmarExclusao" style="position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.58);display:none;align-items:center;justify-content:center;padding:20px;">
+    <div class="cartao" style="width:min(100%,440px);">
+      <h2 id="tituloConfirmarExclusao" style="font-size:var(--texto-lg);">Confirmar exclusão</h2>
+      <p style="margin:var(--espaco-3) 0;">Are you sure you want to delete your account?</p>
+      <p id="erroExcluirConta" class="mensagem-formulario" role="alert"></p>
+      <div style="display:flex;gap:12px;justify-content:flex-end;margin-top:var(--espaco-4);">
+        <button type="button" id="cancelarExcluirConta" class="btn btn-secundario">No</button>
+        <button type="button" id="confirmarExcluirConta" class="btn btn-primario btn-contorno-perigo">Yes</button>
+      </div>
+    </div>
+  </div>
 
   <nav class="nav-inferior" id="navInferior"></nav>
 

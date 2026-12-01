@@ -82,14 +82,17 @@ function configurarFormularioLogin() {
 
      
       if (resposta.ok) {
-      const usuario = dados.usuario;
+      const usuario = dados.usuario || dados.user;
+      const token = dados.access_token || dados.token;
 
-      if (!usuario || !usuario.id || !usuario.tipo || !dados.access_token) {
-      mostrarMensagem(mensagem, "A API não retornou os dados necessários para o login.", "erro");
-      return;
+      // A aplicação protege as páginas internas com Bearer token. Nunca simule
+      // um login apenas guardando os dados públicos do usuário no navegador.
+      if (!usuario || !usuario.id || !usuario.tipo || !token) {
+        mostrarMensagem(mensagem, "O servidor autenticou a solicitação, mas não retornou uma sessão válida (token + usuário). Verifique o endpoint POST /login.", "erro");
+        return;
       }
 
-      sessionStorage.setItem("token", dados.access_token);
+      sessionStorage.setItem("token", token);
       sessionStorage.setItem("usuario", JSON.stringify(usuario));
 
       mostrarMensagem(
